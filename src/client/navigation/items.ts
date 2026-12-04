@@ -1,5 +1,6 @@
 import {
   BookmarkSimpleIcon,
+  EnvelopeSimpleIcon,
   TerminalWindowIcon,
   BrainIcon,
   ChartLineIcon,
@@ -34,6 +35,12 @@ const projectNavItems = [
     to: "/p/$projectId/saved" as const,
     label: "Saved Keywords",
     icon: BookmarkSimpleIcon,
+  },
+  // ACSD - form leads
+  {
+    to: "/p/$projectId/leads" as const,
+    label: "Leads",
+    icon: EnvelopeSimpleIcon,
   },
   {
     to: "/p/$projectId/rank-tracking" as const,
@@ -154,6 +161,7 @@ export function getProjectNavGroups(projectId: string) {
         byPath("/p/$projectId/local-seo"),
         byPath("/p/$projectId/saved"),
         byPath("/p/$projectId/audit"),
+        byPath("/p/$projectId/leads"), // ACSD
       ],
     },
     {

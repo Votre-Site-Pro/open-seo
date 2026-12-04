@@ -232,6 +232,13 @@ async function handleAppRequest(
     );
   }
 
+  // ACSD - public form-lead webhook (src/acsd/leads)
+  if (pathname.startsWith("/api/acsd/leads/")) {
+    return import("@/acsd/leads/webhook").then(({ handleLeadWebhook }) =>
+      handleLeadWebhook(publicRequest),
+    );
+  }
+
   if (pathname.startsWith("/agents/")) {
     return routeChatAgents(publicRequest, env);
   }

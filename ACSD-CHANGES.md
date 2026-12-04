@@ -10,6 +10,8 @@ Fork of [every-app/open-seo](https://github.com/every-app/open-seo), run by Votr
 
 Dokploy (deploy.votresitepro.be, project SEO → openseo, raw compose): `OPENSEO_IMAGE=ghcr.io/votre-site-pro/open-seo-standalone:latest` in Environment, `pull_policy: always` under `x-app`, and the GHCR registry login (Pedro's `read:packages` classic token) under Settings → Registry.
 
+The weekly sync rebuilds `pnpm-lock.yaml`/`package.json` (re-adding our packages) and `src/routeTree.gen.ts` itself when only those clash.
+
 Secrets needed (repo Settings → Secrets → Actions):
 
 - `SYNC_TOKEN`: fine-grained token for this repo with Contents + Workflows write.
@@ -37,7 +39,7 @@ Resolve merge conflicts with this list: keep upstream's version, then re-apply o
 | `src/server/auth/guest-accounts.test.ts`                          | `two_factor_enabled` in the hand-made user table                                                                   | test                                                          |
 | `package.json`, `pnpm-lock.yaml`                                  | `@better-auth/passkey` (same version as `better-auth`), `uqr`                                                      | the sync workflow re-adds them if upstream's lockfile clashes |
 
-New files (no conflicts possible): `src/acsd/**`, `src/db/acsd-auth.schema.ts`, `src/db/pg/acsd-auth.schema.ts`, `src/db/acsd-auth.flow.test.ts`, `drizzle/sqlite/9001_acsd_passkey_two_factor.sql`, `drizzle/pg/9001_acsd_passkey_two_factor.sql`.
+New files (no conflicts possible): `src/acsd/**`, `scripts/acsd/**`, `src/db/acsd.schema.ts`, `src/db/acsd-leads.schema.ts`, `src/db/pg/acsd-leads.schema.ts`, `drizzle/*/9002_acsd_leads.sql`, `src/db/acsd-auth.schema.ts`, `src/db/pg/acsd-auth.schema.ts`, `src/db/acsd-auth.flow.test.ts`, `drizzle/sqlite/9001_acsd_passkey_two_factor.sql`, `drizzle/pg/9001_acsd_passkey_two_factor.sql`.
 
 Migrations: ours are numbered `9xxx` so they never take an upstream number. D1 tracks applied migrations by file name, so new upstream ones still apply. They are not in drizzle's journal; never run `db:generate` without moving our tables into it first.
 
@@ -47,3 +49,9 @@ Migrations: ours are numbered `9xxx` so they never take an upstream number. D1 t
 - Passkey sign-in (fingerprint, face, device PIN) → straight in, no code.
 - An account without 2FA can't use the app (server returns FORBIDDEN, the app shows the setup screen).
 - Lost phone and no backup codes: the operator runs `reset-password` (docs/SELF_HOSTING_DOCKER.md); in this fork that also turns 2FA off, so the user sets it up again at the next sign-in.
+
+## Leads (form submissions)
+
+- Each project has a private webhook: `POST /api/acsd/leads/<token>` (Leads page → "Connect the website's forms").
+- Works with Elementor Forms (Webhook action, simple or "Advanced Data") and JetFormBuilder (Call Webhook). Name, email, phone and message are picked from the field labels (EN/FR/NL/RO); every field is kept as sent. IP address and browser are dropped.
+- Kept 12 months, then deleted when the next lead arrives for that project. CSV export on the page.

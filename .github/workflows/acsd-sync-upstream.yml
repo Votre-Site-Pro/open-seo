@@ -48,30 +48,36 @@ jobs:
             echo "changed=true" >> "$GITHUB_OUTPUT"
             exit 0
           fi
-          conflicts=$(git diff --name-only --diff-filter=U | sort | tr '\n' ' ')
-          # Only the dependency files clash (upstream bumped packages next to
-          # ours): take upstream's, then add our packages back.
-          if [ "$conflicts" = "package.json pnpm-lock.yaml " ] || [ "$conflicts" = "pnpm-lock.yaml " ]; then
-            echo "resolve_deps=true" >> "$GITHUB_OUTPUT"
+          conflicts=$(git diff --name-only --diff-filter=U)
+          # Generated files only (lockfile, route tree): take upstream's and
+          # rebuild them with our additions in the next step.
+          others=$(echo "$conflicts" | grep -vxE 'package.json|pnpm-lock.yaml|src/routeTree.gen.ts' || true)
+          if [ -z "$others" ]; then
+            echo "resolve=true" >> "$GITHUB_OUTPUT"
             echo "changed=true" >> "$GITHUB_OUTPUT"
             exit 0
           fi
-          echo "::error::Merge conflict with upstream. Files: $conflicts"
+          echo "::error::Merge conflict with upstream. Files: $(echo $conflicts)"
           echo "::error::main was NOT changed. Resolve by hand (see ACSD-CHANGES.md)."
           exit 1
 
-      - name: Set up pnpm
-        if: steps.merge.outputs.resolve_deps == 'true'
-        run: corepack enable
-
-      - name: Re-add ACSD packages over upstream's
-        if: steps.merge.outputs.resolve_deps == 'true'
+      - name: Rebuild generated files with our additions
+        if: steps.merge.outputs.resolve == 'true'
         run: |
-          git checkout --theirs package.json pnpm-lock.yaml
-          # The passkey plugin must match the better-auth version.
-          ba=$(node -p "require('./package.json').dependencies['better-auth'].replace(/^[~^]/, '')")
-          pnpm add "@better-auth/passkey@$ba" "uqr@~0.1.3"
-          git add package.json pnpm-lock.yaml
+          corepack enable
+          conflicts=$(git diff --name-only --diff-filter=U)
+          for file in $conflicts; do git checkout --theirs "$file"; done
+          if echo "$conflicts" | grep -qE 'package.json|pnpm-lock.yaml'; then
+            # The passkey plugin must match the better-auth version.
+            ba=$(node -p "require('./package.json').dependencies['better-auth'].replace(/^[~^]/, '')")
+            pnpm add "@better-auth/passkey@$ba" "uqr@~0.1.3"
+          else
+            pnpm install --frozen-lockfile
+          fi
+          if echo "$conflicts" | grep -q 'src/routeTree.gen.ts'; then
+            node scripts/acsd/gen-route-tree.mjs
+          fi
+          git add -A
           git commit --no-edit
 
       - name: Push main
