@@ -37,7 +37,8 @@ export const user = pgTable("user", {
   // Settings; until then the visitor's country decides.
   distanceUnit: text("distance_unit", {
     enum: [DistanceUnit.Mi, DistanceUnit.Km],
-  }),
+  }), // ACSD - two-factor plugin flag (src/acsd/auth)
+  twoFactorEnabled: boolean("two_factor_enabled"),
 });
 
 export const session = pgTable(

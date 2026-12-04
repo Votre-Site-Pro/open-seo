@@ -136,6 +136,15 @@ export async function handleOperatorRequest(
         password,
       });
     }
+    // ACSD - a reset also clears two-factor (lost phone): the user sets it
+    // up again at the next sign-in.
+    await context.adapter.deleteMany({
+      model: "twoFactor",
+      where: [{ field: "userId", value: found.user.id }],
+    });
+    await context.internalAdapter.updateUser(found.user.id, {
+      twoFactorEnabled: false,
+    });
     await context.internalAdapter.deleteUserSessions(found.user.id);
     return Response.json({ id: found.user.id, email: found.user.email });
   } catch (error) {

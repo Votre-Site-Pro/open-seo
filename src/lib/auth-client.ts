@@ -1,9 +1,11 @@
 import { createAuthClient } from "better-auth/react";
 import { apiKeyClient } from "@better-auth/api-key/client";
+import { passkeyClient } from "@better-auth/passkey/client";
 import {
   genericOAuthClient,
   inferAdditionalFields,
   organizationClient,
+  twoFactorClient,
 } from "better-auth/client/plugins";
 import { clearLastProjectId } from "@/client/lib/active-project";
 import { captureClientEvent, resetAnalyticsUser } from "@/client/lib/posthog";
@@ -22,6 +24,9 @@ export const authClient = createAuthClient({
     inferAdditionalFields({ user: userAdditionalFields }),
     // signIn.oauth2, for Sign in with ChatGPT (hosted only).
     genericOAuthClient(),
+    // ACSD - 2FA and passkey sign-in (password mode only on the server)
+    twoFactorClient(),
+    passkeyClient(),
   ],
 });
 

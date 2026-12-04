@@ -23,6 +23,10 @@ import {
 import { asksForChatGptSignIn } from "@/shared/chatgpt-sign-in";
 import { z } from "zod";
 import { pageHead } from "@/client/lib/pageHead";
+import {
+  PasskeySignInButton,
+  TwoFactorSignInStep,
+} from "@/acsd/auth/SignInExtras";
 
 const signInSchema = z.object({
   email: z.string().trim().email("Enter a valid email address."),
@@ -48,6 +52,7 @@ function SignInPage() {
     chatGptEnabled,
   } = useAuthPageState(search.redirect);
   const [showEmailForm, setShowEmailForm] = useState(false);
+  const [twoFactorStep, setTwoFactorStep] = useState(false); // ACSD
   // The standalone Docker edition has accounts but no Google sign-in and no
   // emailed password reset: go straight to the email form. Accounts come from
   // invitations, and a fresh installation has nobody to sign in, so its first
@@ -110,6 +115,11 @@ function SignInPage() {
           ...(oauthQuery ? { oauth_query: oauthQuery } : {}),
         });
 
+        // ACSD - password sign-in with two-factor on: ask for the code
+        if (result.data && "twoFactorRedirect" in result.data) {
+          setTwoFactorStep(true);
+          return;
+        }
         if (!result.error) {
           captureClientEvent("auth:sign_in_success", {
             redirect_to: redirectTo,
@@ -207,61 +217,68 @@ function SignInPage() {
             <p className="o-auth-error">{google.error ?? chatGpt.error}</p>
           ) : null}
         </>
+      ) : twoFactorStep ? (
+        <TwoFactorSignInStep redirectTo={toAuthCallbackURL(redirectTo)} />
       ) : (
-        <form.AppForm>
-          <form.Form className="space-y-4">
-            <form.AppField name="email">
-              {(field) => (
-                <field.TextField
-                  label="Email address"
-                  hideLabel
-                  type="email"
-                  placeholder="Email address..."
-                  autoComplete="email"
-                  required
-                />
-              )}
-            </form.AppField>
-            <form.AppField name="password">
-              {(field) => (
-                <field.TextField
-                  label="Password"
-                  hideLabel
-                  type="password"
-                  placeholder="Password..."
-                  autoComplete="current-password"
-                  required
-                />
-              )}
-            </form.AppField>
+        <>
+          {emailOnly ? (
+            <PasskeySignInButton redirectTo={toAuthCallbackURL(redirectTo)} />
+          ) : null}
+          <form.AppForm>
+            <form.Form className="space-y-4">
+              <form.AppField name="email">
+                {(field) => (
+                  <field.TextField
+                    label="Email address"
+                    hideLabel
+                    type="email"
+                    placeholder="Email address..."
+                    autoComplete="email"
+                    required
+                  />
+                )}
+              </form.AppField>
+              <form.AppField name="password">
+                {(field) => (
+                  <field.TextField
+                    label="Password"
+                    hideLabel
+                    type="password"
+                    placeholder="Password..."
+                    autoComplete="current-password"
+                    required
+                  />
+                )}
+              </form.AppField>
 
-            <form.Subscribe
-              selector={(state) => ({
-                submitError: state.errorMap.onSubmit,
-                isSubmitting: state.isSubmitting,
-              })}
-            >
-              {({ submitError, isSubmitting }) => {
-                const errorMessage = getFormError(submitError);
-                return (
-                  <>
-                    {errorMessage ? (
-                      <p className="o-auth-error">{errorMessage}</p>
-                    ) : null}
-                    <Btn
-                      type="submit"
-                      size="lg"
-                      className="w-full"
-                      pending={isSubmitting}
-                    >
-                      {isSubmitting ? "Signing in..." : "Sign in"}
-                    </Btn>
-                  </>
-                );
-              }}
-            </form.Subscribe>
-          </form.Form>
-        </form.AppForm>
+              <form.Subscribe
+                selector={(state) => ({
+                  submitError: state.errorMap.onSubmit,
+                  isSubmitting: state.isSubmitting,
+                })}
+              >
+                {({ submitError, isSubmitting }) => {
+                  const errorMessage = getFormError(submitError);
+                  return (
+                    <>
+                      {errorMessage ? (
+                        <p className="o-auth-error">{errorMessage}</p>
+                      ) : null}
+                      <Btn
+                        type="submit"
+                        size="lg"
+                        className="w-full"
+                        pending={isSubmitting}
+                      >
+                        {isSubmitting ? "Signing in..." : "Sign in"}
+                      </Btn>
+                    </>
+                  );
+                }}
+              </form.Subscribe>
+            </form.Form>
+          </form.AppForm>
+        </>
       )}
     </AuthPageCard>
   );

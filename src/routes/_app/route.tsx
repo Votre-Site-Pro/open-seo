@@ -8,9 +8,15 @@ import { PageLoading } from "@/client/components/Spinner";
 import { getLastProjectId } from "@/client/lib/active-project";
 import { AuthenticatedAppLayout } from "@/client/layout/AppShell";
 import { useOnboardingRedirect } from "@/client/features/onboarding/useOnboardingRedirect";
+import { SecurityGate } from "@/acsd/auth/SecurityGate";
 
 export const Route = createFileRoute("/_app")({
-  component: AppRouteLayout,
+  // ACSD - two-factor setup comes before the app in password mode
+  component: () => (
+    <SecurityGate>
+      <AppRouteLayout />
+    </SecurityGate>
+  ),
 });
 
 // One layout for app pages and project pages (/p/$projectId/...), so the

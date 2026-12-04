@@ -19,6 +19,9 @@ import { z } from "zod";
 import { CURRENT_TERMS_VERSION } from "@/shared/terms";
 import { getAuthMode, isHostedAuthMode, usesBetterAuth } from "@/lib/auth-mode";
 import { createApiKeyPlugin } from "@/lib/auth-api-key";
+import { acsdAuthPlugins } from "@/acsd/auth/plugins";
+import { acsdD1AuthSchema } from "@/db/acsd-auth.schema";
+import { acsdPgAuthSchema } from "@/db/pg/acsd-auth.schema";
 import { getActiveOrganizationId } from "@/lib/auth-session";
 import { createBaseAuthConfig } from "@/lib/auth-config";
 import {
@@ -190,11 +193,11 @@ function createAuth() {
     getDatabaseProvider() === "postgres"
       ? drizzleAdapter(pgDb, {
           provider: "pg",
-          schema: pgSchema,
+          schema: { ...pgSchema, ...acsdPgAuthSchema }, // ACSD - 2FA/passkey tables
         })
       : drizzleAdapter(d1Db, {
           provider: "sqlite",
-          schema: d1Schema,
+          schema: { ...d1Schema, ...acsdD1AuthSchema }, // ACSD - 2FA/passkey tables
         });
 
   const auth = betterAuth({
@@ -288,6 +291,8 @@ function createAuth() {
     plugins: [
       ...baseAuthConfig.plugins,
       ...(usesBetterAuth(env.AUTH_MODE) ? [createApiKeyPlugin()] : []),
+      // ACSD - 2FA on password sign-in, passkeys skip it (src/acsd/auth)
+      ...(standalone ? acsdAuthPlugins(baseUrl) : []),
       ...(isHostedAuthMode(env.AUTH_MODE) ? chatGptSignInPlugins(env) : []),
       ...(isHostedAuthMode(env.AUTH_MODE) ? [stripeProjectsLoginPlugin()] : []),
       ...(turnstileSecretKey

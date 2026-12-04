@@ -38,7 +38,8 @@ export const user = sqliteTable("user", {
   // Settings; until then the visitor's country decides.
   distanceUnit: text("distance_unit", {
     enum: [DistanceUnit.Mi, DistanceUnit.Km],
-  }),
+  }), // ACSD - two-factor plugin flag (src/acsd/auth)
+  twoFactorEnabled: integer("two_factor_enabled", { mode: "boolean" }),
 });
 
 export const session = sqliteTable(

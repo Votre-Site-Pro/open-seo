@@ -4,6 +4,7 @@ import { AuthRepository } from "@/server/auth/repositories/AuthRepository";
 import { resolveActiveHostedOrganization } from "@/server/auth/default-hosted-organization";
 import { AppError } from "@/server/lib/errors";
 import type { EnsuredUserContext } from "./types";
+import { assertSecondFactorReady } from "@/acsd/auth/second-factor";
 
 async function requireHostedSession(headers: Headers) {
   if (!hasBetterAuthConfig()) {
@@ -18,6 +19,7 @@ async function requireHostedSession(headers: Headers) {
   if (!session?.user?.id || !session.user.email) {
     throw new AppError("UNAUTHENTICATED");
   }
+  assertSecondFactorReady(session.user); // ACSD - 2FA required in password mode
 
   return session;
 }

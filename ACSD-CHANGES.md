@@ -25,6 +25,25 @@ Secrets needed (repo Settings → Secrets → Actions):
 
 Resolve merge conflicts with this list: keep upstream's version, then re-apply our few marked lines.
 
-| File       | What we changed | Why |
-| ---------- | --------------- | --- |
-| _none yet_ |                 |     |
+| File                                                              | What we changed                                                                                                    | Why                                                           |
+| ----------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------- |
+| `src/lib/auth.ts`                                                 | imports + `acsdAuthPlugins(baseUrl)` in `plugins` (password mode) + ACSD tables spread into both adapter `schema`s | 2FA + passkeys                                                |
+| `src/lib/auth-client.ts`                                          | `twoFactorClient()`, `passkeyClient()`                                                                             | 2FA + passkeys                                                |
+| `src/middleware/ensure-user/hosted.ts`                            | `assertSecondFactorReady(session.user)`                                                                            | server refuses accounts without 2FA                           |
+| `src/db/better-auth-schema.ts`, `src/db/pg/better-auth-schema.ts` | `twoFactorEnabled` column on `user`                                                                                | 2FA plugin flag                                               |
+| `src/routes/_auth.sign-in.tsx`                                    | passkey button + 2FA code step (`twoFactorStep`)                                                                   | sign-in                                                       |
+| `src/routes/_app/route.tsx`                                       | `component` wrapped in `<SecurityGate>`                                                                            | forces 2FA setup                                              |
+| `src/routes/_app/settings/index.tsx`                              | `<SecuritySettings />`                                                                                             | passkeys, backup codes                                        |
+| `src/server/auth/guest-accounts.test.ts`                          | `two_factor_enabled` in the hand-made user table                                                                   | test                                                          |
+| `package.json`, `pnpm-lock.yaml`                                  | `@better-auth/passkey` (same version as `better-auth`), `uqr`                                                      | the sync workflow re-adds them if upstream's lockfile clashes |
+
+New files (no conflicts possible): `src/acsd/**`, `src/db/acsd-auth.schema.ts`, `src/db/pg/acsd-auth.schema.ts`, `src/db/acsd-auth.flow.test.ts`, `drizzle/sqlite/9001_acsd_passkey_two_factor.sql`, `drizzle/pg/9001_acsd_passkey_two_factor.sql`.
+
+Migrations: ours are numbered `9xxx` so they never take an upstream number. D1 tracks applied migrations by file name, so new upstream ones still apply. They are not in drizzle's journal; never run `db:generate` without moving our tables into it first.
+
+## Sign-in security (password mode)
+
+- Password sign-in → code from an authenticator app (or a backup code). "Trust this device" skips it for 30 days.
+- Passkey sign-in (fingerprint, face, device PIN) → straight in, no code.
+- An account without 2FA can't use the app (server returns FORBIDDEN, the app shows the setup screen).
+- Lost phone and no backup codes: the operator runs `reset-password` (docs/SELF_HOSTING_DOCKER.md); in this fork that also turns 2FA off, so the user sets it up again at the next sign-in.

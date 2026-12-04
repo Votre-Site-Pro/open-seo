@@ -10,6 +10,7 @@ import { MoveToEveryAppSettings } from "@/client/features/every-app/MoveToEveryA
 import { DeleteAccountSettings } from "@/client/features/settings/DeleteAccountSettings";
 import { McpConnectionsSettings } from "@/client/features/settings/McpConnectionsSettings";
 import { PrivacySettings } from "@/client/features/settings/PrivacySettings";
+import { SecuritySettings } from "@/acsd/auth/SecuritySettings";
 import { Row, Section } from "@/client/features/settings/optic/layout";
 import { type ThemePreference, useThemePreference } from "@/client/lib/theme";
 import {
@@ -36,17 +37,13 @@ function PersonalSettings() {
         </Row>
         <DistanceUnitSetting />
       </Section>
-
       {isEveryAppClientAuthMode() ? <EveryAppSettings /> : null}
-
       {isHosted ? <McpConnectionsSettings /> : null}
-
+      <SecuritySettings /> {/* ACSD - passkeys and 2FA */}
       {hasAccounts ? <ApiKeySettings /> : null}
-
       {isHosted || isEveryAppClientAuthMode() ? null : (
         <MoveToEveryAppSettings />
       )}
-
       {isHosted ? (
         <PrivacySettings />
       ) : (
@@ -56,7 +53,6 @@ function PersonalSettings() {
           </Row>
         </Section>
       )}
-
       {isHosted ? <DeleteAccountSettings /> : null}
     </>
   );
