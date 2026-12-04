@@ -35,9 +35,19 @@ const transport = env.SMTP_PASS
   : null;
 const FROM = env.MAIL_FROM || env.SMTP_USER;
 
+// OpenSEO opens a new epoch folder (ltx/e1, e2, …) at each restart; the live
+// database is in the newest one.
 function dbPath() {
   const dir = readdirSync("/data").find((d) => d.startsWith("__D1Database"));
-  return dir ? `/data/${dir}/ltx/e1/db.sqlite` : null;
+  if (!dir) return null;
+  const epochs = readdirSync(`/data/${dir}/ltx`)
+    .filter((name) => /^e\d+$/.test(name))
+    .sort((a, b) => Number(b.slice(1)) - Number(a.slice(1)));
+  for (const epoch of epochs) {
+    const path = `/data/${dir}/ltx/${epoch}/db.sqlite`;
+    if (existsSync(path)) return path;
+  }
+  return null;
 }
 
 // State: { [invitationId]: expiresAt, alerts: { [alertId]: true },
