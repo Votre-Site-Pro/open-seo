@@ -1,5 +1,7 @@
 {
   "entry": [
+    // ACSD - mailer container (own image, deploy/acsd/mailer/Dockerfile)
+    "deploy/acsd/mailer/mailer.mjs",
     // Alchemy deploy stack (run by the alchemy CLI, not imported by the app)
     "deploy/alchemy/alchemy.run.ts",
     "deploy/alchemy/alchemy.preview-access.run.ts",
@@ -45,6 +47,8 @@
   // Disable Drizzle plugin - it tries to load drizzle/sqlite.config.ts which imports cloudflare:workers
   "drizzle": false,
   "ignoreDependencies": [
+    // ACSD - installed by the mailer container's own package.json
+    "nodemailer",
     // Resolved on purpose through another package's dependency tree with
     // require.resolve(name, { paths }): the standalone build's portable
     // password hash via better-auth (vite.config.ts), and the legacy Docker

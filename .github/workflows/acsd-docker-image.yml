@@ -47,6 +47,16 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
+      - name: Build and push mailer image
+        uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6.19.2
+        with:
+          context: deploy/acsd/mailer
+          push: true
+          platforms: linux/amd64
+          tags: |
+            ghcr.io/votre-site-pro/acsd-mailer:latest
+            ghcr.io/votre-site-pro/acsd-mailer:sha-${{ github.sha }}
+
       - name: Redeploy on Dokploy
         env:
           DOKPLOY_DEPLOY_WEBHOOK: ${{ secrets.DOKPLOY_DEPLOY_WEBHOOK }}

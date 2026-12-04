@@ -303,6 +303,13 @@ export default {
         await import("@/server/features/every-app-transfer/EveryAppTransferReceiver");
       if (await EveryAppTransferReceiver.isTransferRunning()) return;
     }
+    // ACSD - site alerts (src/acsd/monitor); a failure never stops the jobs below
+    try {
+      const { runAcsdMonitor } = await import("@/acsd/monitor/run");
+      await runAcsdMonitor(controller.cron);
+    } catch (err) {
+      console.error("[acsd-monitor] failed:", err);
+    }
     if (controller.cron === MCP_OAUTH_PURGE_CRON) {
       const authMode = getAuthMode(env.AUTH_MODE);
       // Only the modes with their own accounts run the OAuth provider (and

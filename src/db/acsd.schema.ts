@@ -3,10 +3,15 @@
 import { getDatabaseProvider } from "./provider";
 import { acsdSqliteLeadTables } from "./acsd-leads.schema";
 import { acsdPgLeadTables } from "./pg/acsd-leads.schema";
+import { acsdSqliteMonitorTables } from "./acsd-monitor.schema";
+import { acsdPgMonitorTables } from "./pg/acsd-monitor.schema";
+
+const sqliteTables = { ...acsdSqliteLeadTables, ...acsdSqliteMonitorTables };
+const pgTables = { ...acsdPgLeadTables, ...acsdPgMonitorTables };
 
 // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the twin files share table and column names
 const tables = (getDatabaseProvider() === "postgres"
-  ? acsdPgLeadTables
-  : acsdSqliteLeadTables) as unknown as typeof acsdSqliteLeadTables;
+  ? pgTables
+  : sqliteTables) as unknown as typeof sqliteTables;
 
-export const { acsdLeadInbox, acsdLead } = tables;
+export const { acsdLeadInbox, acsdLead, acsdMonitorState, acsdAlert } = tables;

@@ -55,3 +55,10 @@ Migrations: ours are numbered `9xxx` so they never take an upstream number. D1 t
 - Each project has a private webhook: `POST /api/acsd/leads/<token>` (Leads page → "Connect the website's forms").
 - Works with Elementor Forms (Webhook action, simple or "Advanced Data") and JetFormBuilder (Call Webhook). Name, email, phone and message are picked from the field labels (EN/FR/NL/RO); every field is kept as sent. IP address and browser are dropped.
 - Kept 12 months, then deleted when the next lead arrives for that project. CSV export on the page.
+
+## Site alerts (Monitor)
+
+- Every 5 min (`*/5` cron): each project's site is fetched; 2 failures in a row → "Site down", first success after → "Site back up".
+- Nightly (`17 3` cron, UTC): rankings (after each new rank check, keywords that were top 20 and fell 5+ places or out), Search Console clicks (last 7 days vs the 7 before, -30% or more with at least 20 clicks; at most once a week per project), site audit (critical issue types that grew since the previous completed audit).
+- Alerts are rows in `acsd_alert`. The `acsd-mailer` container (`deploy/acsd/mailer`, image `ghcr.io/votre-site-pro/acsd-mailer`) emails them to `ALERT_EMAILS` and opens a task per alert in the Asana project "Monitor - site alerts" (created on first use, or `ASANA_PROJECT_GID`); "back up" closes the "down" task. It also sends OpenSEO's invitation emails.
+- Mailer env (Dokploy): `SMTP_*`, `MAIL_FROM`, `BASE_URL`, `ALERT_EMAILS`, `ASANA_TOKEN` (Asana personal access token).
