@@ -23,6 +23,6 @@ Secrets needed (repo Settings → Secrets → Actions):
 
 Resolve merge conflicts with this list: keep upstream's version, then re-apply our few marked lines.
 
-| File | What we changed | Why |
-|------|-----------------|-----|
-| _none yet_ | | |
+| File       | What we changed | Why |
+| ---------- | --------------- | --- |
+| _none yet_ |                 |     |
