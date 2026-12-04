@@ -8,6 +8,8 @@ Fork of [every-app/open-seo](https://github.com/every-app/open-seo), run by Votr
 - It **merges**, never overwrites: our commits stay. On a conflict the run fails, GitHub emails the failure, and `main` is not touched.
 - Every push to `main` runs `.github/workflows/acsd-docker-image.yml`: it builds `ghcr.io/votre-site-pro/open-seo-standalone` and calls the Dokploy deploy webhook. A failed build leaves `:latest` as it was, so the live site keeps running.
 
+Dokploy (deploy.votresitepro.be, project SEO → openseo, raw compose): `OPENSEO_IMAGE=ghcr.io/votre-site-pro/open-seo-standalone:latest` in Environment, `pull_policy: always` under `x-app`, and the GHCR registry login (Pedro's `read:packages` classic token) under Settings → Registry.
+
 Secrets needed (repo Settings → Secrets → Actions):
 
 - `SYNC_TOKEN`: fine-grained token for this repo with Contents + Workflows write.
