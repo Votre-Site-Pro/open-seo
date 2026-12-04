@@ -1,0 +1,57 @@
+# ACSD - Weekly merge of every-app/open-seo into our main.
+# Merges, never overwrites: our commits stay. On a conflict the run fails
+# (GitHub emails the failure) and main is left untouched.
+name: ACSD sync upstream
+
+on:
+  schedule:
+    - cron: "17 3 * * 1" # Mondays 03:17 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: acsd-sync-upstream
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    if: github.repository == 'Votre-Site-Pro/open-seo'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          ref: main
+          fetch-depth: 0
+          # Needs a token with "workflows" write, so upstream changes to
+          # .github/workflows can be pushed. GITHUB_TOKEN cannot do that.
+          token: ${{ secrets.SYNC_TOKEN }}
+
+      - name: Fetch upstream
+        run: |
+          git remote add upstream https://github.com/every-app/open-seo.git
+          git fetch upstream main --tags
+
+      - name: Merge upstream into main
+        id: merge
+        run: |
+          git config user.name "acsd-sync"
+          git config user.email "acsd-sync@users.noreply.github.com"
+          if git merge-base --is-ancestor upstream/main HEAD; then
+            echo "Already up to date with upstream."
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if ! git merge upstream/main --no-edit -m "ACSD - merge upstream every-app/open-seo"; then
+            echo "::error::Merge conflict with upstream. Files:"
+            git diff --name-only --diff-filter=U
+            echo "::error::main was NOT changed. Resolve by hand (see ACSD-CHANGES.md)."
+            exit 1
+          fi
+          echo "changed=true" >> "$GITHUB_OUTPUT"
+
+      - name: Push main
+        if: steps.merge.outputs.changed == 'true'
+        run: git push origin main --follow-tags
