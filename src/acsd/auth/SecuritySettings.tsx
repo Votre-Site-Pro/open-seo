@@ -38,13 +38,22 @@ function Passkeys() {
       const result = await authClient.passkey.addPasskey({
         name: deviceName(),
       });
-      if (result?.error) throw new Error(result.error.message);
+      if (result?.error)
+        throw new Error(
+          "code" in result.error ? result.error.code : result.error.message,
+        );
     },
     onSuccess: () => {
       toast.success("Passkey added. Next time, sign in with your fingerprint.");
       void queryClient.invalidateQueries({ queryKey: ["acsd-passkeys"] });
     },
-    onError: () => toast.error("The passkey wasn't added. Try again."),
+    onError: (error) =>
+      toast.error(
+        // Better Auth only adds passkeys within a day of signing in.
+        error.message === "SESSION_NOT_FRESH"
+          ? "For your security, sign out and sign in again, then add the passkey."
+          : "The passkey wasn't added. Try again.",
+      ),
   });
   const remove = useMutation({
     mutationFn: async (id: string) => {
