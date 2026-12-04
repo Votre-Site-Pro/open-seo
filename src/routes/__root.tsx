@@ -42,7 +42,7 @@ export const Route = createRootRoute({
   head: () => ({
     meta: [
       {
-        title: "OpenSEO",
+        title: "Votre Site Pro", // ACSD
       },
       {
         charSet: "utf-8",

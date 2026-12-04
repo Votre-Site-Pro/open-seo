@@ -1,3 +1,4 @@
+import { BrandLogo } from "@/acsd/brand";
 import type { ReactNode } from "react";
 import { Panel } from "@/client/components/optic";
 import {
@@ -22,8 +23,7 @@ export function OnboardingCard({
   return (
     <div className="w-full max-w-xl py-8">
       <div className="o-ob-brand">
-        <img src="/transparent-logo.png" alt="" />
-        OpenSEO
+        <BrandLogo /> {/* ACSD - Votre Site Pro */}
       </div>
       <Panel as="main" className="o-ob-card">
         <nav className="o-ob-steps" aria-label="Onboarding steps">

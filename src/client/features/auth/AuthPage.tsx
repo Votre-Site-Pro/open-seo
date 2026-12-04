@@ -1,3 +1,4 @@
+import { BrandLogo } from "@/acsd/brand";
 import { useQuery } from "@tanstack/react-query";
 import { z } from "zod";
 import { Btn } from "@/client/components/optic";
@@ -196,11 +197,7 @@ export function AuthPageCard({
   return (
     <div className="o-auth-card">
       <div className="o-auth-head">
-        <img
-          src="/transparent-logo.png"
-          alt="OpenSEO"
-          className="o-auth-logo"
-        />
+        <BrandLogo className="o-auth-logo" /> {/* ACSD - Votre Site Pro */}
         <h1 className="o-auth-title">{title}</h1>
         {helperText ? <p className="o-auth-helper">{helperText}</p> : null}
       </div>
