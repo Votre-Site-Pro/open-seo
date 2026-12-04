@@ -69,6 +69,7 @@ import {
 } from "@/server/lib/dataforseo/request-slots";
 import { isHostedServerAuthMode } from "@/server/lib/runtime-env";
 import { AppError } from "@/server/lib/errors";
+import { settleWithCost } from "@/acsd/costs/record";
 
 /**
  * Wraps a section fetcher with billing metering. Each entry on the client is
@@ -387,11 +388,8 @@ async function meterDataforseoCalls<T>(
   if (executes.length === 0) return [];
   const isHostedMode = await isHostedServerAuthMode();
 
-  if (!isHostedMode) {
-    return Promise.allSettled(
-      executes.map(async (execute) => (await execute()).data),
-    );
-  }
+  // ACSD - spend per project (src/acsd/costs)
+  if (!isHostedMode) return settleWithCost(customer, creditFeature, executes);
 
   const billingCustomer = await getOrCreateOrganizationCustomer(customer);
   const { holds, refusedCalls } = await reserveUsageCredits({

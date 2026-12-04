@@ -12,6 +12,7 @@ import {
 import { dataforseoPricing } from "@/server/lib/dataforseo/pricing";
 import { isHostedServerAuthMode } from "@/server/lib/runtime-env";
 import { creditsForProviderUsd } from "@/shared/billing";
+import { recordProviderCost } from "@/acsd/costs/record";
 
 // Queued AI visibility answers are billed on arrival. DataForSEO charges at
 // task_post, so the post holds credits on the metered client's seam and the
@@ -36,7 +37,14 @@ export async function postAiTrackingTasksOnHold(
   input: Parameters<typeof postAiTrackingTasks>[0],
 ): Promise<{ tasks: PostedAiTrackingTask[]; hold: AiTrackingHold | null }> {
   if (!(await isHostedServerAuthMode())) {
-    return { tasks: (await postAiTrackingTasks(input)).data, hold: null };
+    const posted = await postAiTrackingTasks(input);
+    // ACSD - spend per project (src/acsd/costs)
+    await recordProviderCost(
+      customer,
+      "ai_prompt_responses",
+      posted.billing.costUsd,
+    );
+    return { tasks: posted.data, hold: null };
   }
   const billingCustomer = await getOrCreateOrganizationCustomer(customer);
   // One call gets one hold, or INSUFFICIENT_CREDITS.

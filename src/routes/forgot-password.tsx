@@ -9,7 +9,11 @@ import {
 import { Note } from "@/client/features/settings/optic/layout";
 import { getFormError } from "@/client/lib/forms";
 import { authClient } from "@/lib/auth-client";
-import { isHostedClientAuthMode, usesBetterAuthClient } from "@/lib/auth-mode";
+import {
+  getClientAuthMode,
+  isHostedClientAuthMode,
+  usesBetterAuthClient,
+} from "@/lib/auth-mode";
 import { getSignInSearch, normalizeAuthRedirect } from "@/lib/auth-redirect";
 import { z } from "zod";
 import { pageHead } from "@/client/lib/pageHead";
@@ -27,7 +31,9 @@ export const Route = createFileRoute("/forgot-password")({
 function ForgotPasswordPage() {
   const search = Route.useSearch();
   const redirectTo = normalizeAuthRedirect(search.redirect);
-  const isHostedMode = isHostedClientAuthMode();
+  // ACSD - self-hosted accounts get the reset link by email too
+  const isHostedMode =
+    isHostedClientAuthMode() || getClientAuthMode() === "password";
   // Self-hosted accounts have no email transport; the operator resets
   // passwords with the admin command.
   const isOperatorReset = !isHostedMode && usesBetterAuthClient();

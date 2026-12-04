@@ -14,6 +14,8 @@ import { acsdAuthPlugins } from "@/acsd/auth/plugins";
 
 const BASE_URL = "http://localhost:3000";
 
+const resetLinks: string[] = [];
+
 async function createAuth() {
   const client = createClient({ url: "file::memory:" });
   const files = sort(
@@ -34,7 +36,12 @@ async function createAuth() {
       provider: "sqlite",
       schema: { ...d1Schema, ...acsdD1AuthSchema },
     }),
-    emailAndPassword: { enabled: true },
+    emailAndPassword: {
+      enabled: true,
+      sendResetPassword: async ({ url }) => {
+        resetLinks.push(url);
+      },
+    },
     plugins: acsdAuthPlugins(BASE_URL),
   });
 }
@@ -103,5 +110,40 @@ describe("ACSD sign-in security", () => {
       body: { code: totp(secret) },
     });
     expect(verified.token).toBeTruthy();
+  });
+
+  it("keeps the authenticator code after a password reset by email", async () => {
+    const auth = await createAuth();
+    const email = "reset@example.com";
+    await auth.api.signUpEmail({
+      body: { email, password: "Old-Pass-1234", name: "Reset" },
+    });
+    const first = await auth.api.signInEmail({
+      body: { email, password: "Old-Pass-1234" },
+      returnHeaders: true,
+    });
+    const session = { cookie: cookiesFrom(first.headers) };
+    const enrollment = await auth.api.enableTwoFactor({
+      headers: new Headers(session),
+      body: { password: "Old-Pass-1234" },
+    });
+    const secret = new URL(enrollment.totpURI).searchParams.get("secret") ?? "";
+    await auth.api.verifyTOTP({
+      headers: new Headers(session),
+      body: { code: totp(secret) },
+    });
+
+    await auth.api.requestPasswordReset({
+      body: { email, redirectTo: `${BASE_URL}/reset-password` },
+    });
+    const token = new URL(resetLinks.at(-1) ?? "").pathname.split("/").pop();
+    await auth.api.resetPassword({
+      body: { newPassword: "New-Pass-5678", token },
+    });
+
+    const after = await auth.api.signInEmail({
+      body: { email, password: "New-Pass-5678" },
+    });
+    expect(after).toMatchObject({ twoFactorRedirect: true });
   });
 });

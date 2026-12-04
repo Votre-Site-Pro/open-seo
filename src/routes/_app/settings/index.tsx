@@ -11,6 +11,7 @@ import { DeleteAccountSettings } from "@/client/features/settings/DeleteAccountS
 import { McpConnectionsSettings } from "@/client/features/settings/McpConnectionsSettings";
 import { PrivacySettings } from "@/client/features/settings/PrivacySettings";
 import { SecuritySettings } from "@/acsd/auth/SecuritySettings";
+import { CostSettings } from "@/acsd/costs/CostSettings";
 import { Row, Section } from "@/client/features/settings/optic/layout";
 import { type ThemePreference, useThemePreference } from "@/client/lib/theme";
 import {
@@ -40,6 +41,7 @@ function PersonalSettings() {
       {isEveryAppClientAuthMode() ? <EveryAppSettings /> : null}
       {isHosted ? <McpConnectionsSettings /> : null}
       <SecuritySettings /> {/* ACSD - passkeys and 2FA */}
+      <CostSettings /> {/* ACSD - DataForSEO spend per client */}
       {hasAccounts ? <ApiKeySettings /> : null}
       {isHosted || isEveryAppClientAuthMode() ? null : (
         <MoveToEveryAppSettings />

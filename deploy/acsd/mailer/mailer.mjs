@@ -15,7 +15,7 @@ const BASE_URL = (env.BASE_URL || "https://seo.votresitepro.be").replace(
   "",
 );
 const STATE = "/state/sent.json";
-const EVERY_MS = 60_000;
+const EVERY_MS = 15_000; // password resets should arrive quickly
 const ALERT_EMAILS = (env.ALERT_EMAILS || "")
   .split(",")
   .map((email) => email.trim())
@@ -259,8 +259,42 @@ async function sendAlerts(state) {
   }
 }
 
+// ---- outbox (password resets) ----------------------------------------------
+
+async function sendOutbox(state) {
+  const rows = query(
+    "select id, to_email, subject, text, html, created_at from acsd_outbox order by created_at",
+  );
+  if (!rows || !transport) return;
+  state.outbox ??= {};
+  for (const mail of rows) {
+    if (state.outbox[mail.id]) continue;
+    // A reset link is valid for an hour; don't send stale ones.
+    if (Date.now() - Date.parse(mail.created_at) > 60 * 60 * 1000) {
+      state.outbox[mail.id] = "skipped";
+      continue;
+    }
+    try {
+      await transport.sendMail({
+        from: FROM,
+        to: mail.to_email,
+        subject: mail.subject,
+        text: mail.text,
+        html: mail.html,
+      });
+      state.outbox[mail.id] = new Date().toISOString();
+      console.log(`email sent to ${mail.to_email}: ${mail.subject}`);
+    } catch (error) {
+      console.error(`email failed for ${mail.to_email}: ${error.message}`);
+    } finally {
+      saveState(state);
+    }
+  }
+}
+
 async function tick() {
   const state = loadState();
+  await sendOutbox(state);
   await sendInvites(state);
   await sendAlerts(state);
 }

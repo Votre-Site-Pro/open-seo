@@ -25,4 +25,18 @@ const acsdAlert = sqliteTable(
   (table) => [index("acsd_alert_created_idx").on(table.createdAt)],
 );
 
-export const acsdSqliteMonitorTables = { acsdMonitorState, acsdAlert };
+// Emails the app wants sent (password resets); the mailer sends each once.
+const acsdOutbox = sqliteTable("acsd_outbox", {
+  id: text("id").primaryKey(),
+  toEmail: text("to_email").notNull(),
+  subject: text("subject").notNull(),
+  text: text("text").notNull(),
+  html: text("html").notNull(),
+  createdAt: text("created_at").notNull(),
+});
+
+export const acsdSqliteMonitorTables = {
+  acsdMonitorState,
+  acsdAlert,
+  acsdOutbox,
+};

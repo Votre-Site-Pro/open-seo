@@ -164,8 +164,15 @@ function SignInPage() {
       footer={
         emailOnly ? (
           <p>
-            Need an account? Ask an administrator for an invitation. Forgot your
-            password? Ask your server administrator to reset it.
+            Need an account? Ask an administrator for an invitation.{" "}
+            {/* ACSD - reset by email */}
+            <Link
+              to="/forgot-password"
+              search={getSignInSearch(redirectTo)}
+              className="o-auth-link"
+            >
+              Forgot password?
+            </Link>
           </p>
         ) : isHostedMode ? (
           <div

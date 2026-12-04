@@ -20,6 +20,7 @@ import { CURRENT_TERMS_VERSION } from "@/shared/terms";
 import { getAuthMode, isHostedAuthMode, usesBetterAuth } from "@/lib/auth-mode";
 import { createApiKeyPlugin } from "@/lib/auth-api-key";
 import { acsdAuthPlugins } from "@/acsd/auth/plugins";
+import { queuePasswordResetEmail } from "@/acsd/mail/password-reset";
 import { acsdD1AuthSchema } from "@/db/acsd-auth.schema";
 import { acsdPgAuthSchema } from "@/db/pg/acsd-auth.schema";
 import { getActiveOrganizationId } from "@/lib/auth-session";
@@ -257,7 +258,11 @@ function createAuth() {
       // Standalone: the operator's create-user call must not mint a session
       // for anyone, and there is no email to carry a reset link.
       ...(standalone
-        ? { autoSignIn: false }
+        ? {
+            autoSignIn: false,
+            // ACSD - reset link by email through the mailer container
+            sendResetPassword: queuePasswordResetEmail,
+          }
         : {
             sendResetPassword: async ({ user, url }) => {
               await sendHostedPasswordResetEmail({
