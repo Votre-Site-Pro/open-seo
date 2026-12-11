@@ -37,6 +37,8 @@ Resolve merge conflicts with this list: keep upstream's version, then re-apply o
 | `src/routes/forgot-password.tsx`, `src/routes/reset-password.tsx` | `isHostedMode` also true in password mode                                                                                                                                      | reset by email                                                |
 | `src/server/lib/dataforseo/client.ts`                             | non-hosted branch of `meterDataforseoCalls` → `settleWithCost(...)`                                                                                                            | spend per project                                             |
 | `src/server/lib/dataforseo/ai-tracking-billing.ts`                | non-hosted path calls `recordProviderCost(...)`                                                                                                                                | spend per project                                             |
+| `src/client/features/audit/results/ResultsView.tsx`               | `<HealthScore />` above `<Overview />` + its import                                                                                                                            | website health score                                          |
+| `src/server/mcp/tools/site-audit-tools.ts`                        | `get_audit_status` adds `healthScore` (structured) and one sentence (text) via `getAuditHealth` / `describeAuditHealth`                                                        | health score for agents and reports                           |
 | `src/routes/_app/route.tsx`                                       | `component` wrapped in `<SecurityGate>`                                                                                                                                        | forces 2FA setup                                              |
 | `src/routes/_app/settings/index.tsx`                              | `<SecuritySettings />`                                                                                                                                                         | passkeys, backup codes                                        |
 | `src/server/auth/guest-accounts.test.ts`                          | `two_factor_enabled` in the hand-made user table                                                                                                                               | test                                                          |
@@ -66,6 +68,12 @@ Migrations: ours are numbered `9xxx` so they never take an upstream number. D1 t
 - Nightly (`17 3` cron, UTC): rankings (after each new rank check, keywords that were top 20 and fell 5+ places or out), Search Console clicks (last 7 days vs the 7 before, -30% or more with at least 20 clicks; at most once a week per project), site audit (critical issue types that grew since the previous completed audit).
 - Alerts are rows in `acsd_alert`. The `acsd-mailer` container (`deploy/acsd/mailer`, image `ghcr.io/votre-site-pro/acsd-mailer`) emails them to `ALERT_EMAILS` and opens a task per alert in the Asana project "Monitor - site alerts" (created on first use, or `ASANA_PROJECT_GID`); "back up" closes the "down" task. It also sends OpenSEO's invitation emails.
 - Mailer env (Dokploy): `SMTP_*`, `MAIL_FROM`, `BASE_URL`, `ALERT_EMAILS`, `ASANA_TOKEN` (Asana personal access token).
+
+## Website health score (Site Audit)
+
+- SE Ranking style 0-100 score above the audit summary: gauge (red under 50, amber 50-79, green 80+), errors / warnings / notices, pages crawled, change since the previous completed audit of the project and a small trend line.
+- Score = 100 x (1 - sum over issue types of weight x share of pages affected). Weights: error 1, warning 0.5, notice 0. Each type takes off at most 10% of pages' worth, so one site-wide issue can't zero the score. "Crawl stopped early" notes are not scored. Settings: `src/acsd/health-score/config.ts`.
+- `get_audit_status` (MCP) returns it as `healthScore` for finished audits, for the monthly client reports.
 
 ## DataForSEO spend per project
 

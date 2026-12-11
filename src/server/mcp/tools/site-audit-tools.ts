@@ -1,5 +1,9 @@
 /* eslint-disable max-lines -- all site-audit MCP tools are intentionally kept in one module */
 import { sort, sortBy } from "remeda";
+import {
+  describeAuditHealth,
+  getAuditHealth,
+} from "@/acsd/health-score/service"; // ACSD - health score
 import { z } from "zod";
 import { AuditRepository } from "@/server/features/audit/repositories/AuditRepository";
 import { AUDIT_LIMITS } from "@/server/features/audit/services/audit-capacity";
@@ -350,11 +354,17 @@ export const getAuditStatusTool = {
         : status.status === AuditStatus.Failed && status.pagesCrawled > 0
           ? ` The audit stopped early but kept results for the ${status.pagesCrawled} pages it crawled — call get_audit_issues for the partial issue report.`
           : "";
+    // ACSD - health score for finished audits
+    const health =
+      status.status === AuditStatus.Running
+        ? null
+        : await getAuditHealth(status.id, args.projectId);
     return mcpResponse({
-      text: `Audit ${status.id} (${status.startUrl}): ${status.status}${status.errorCode ? ` (${status.errorCode})` : ""} — phase ${status.currentPhase}, ${status.pagesCrawled}/${status.pagesTotal} pages${lighthouseNote}.${excludeNote}${partialNote}${nextStep}`,
+      text: `Audit ${status.id} (${status.startUrl}): ${status.status}${status.errorCode ? ` (${status.errorCode})` : ""} — phase ${status.currentPhase}, ${status.pagesCrawled}/${status.pagesTotal} pages${lighthouseNote}.${excludeNote}${partialNote}${health ? describeAuditHealth(health) : ""}${nextStep}`,
       meta,
       structuredContent: {
         status: { ...status, crawlStop: crawlStop ?? null },
+        healthScore: health, // ACSD - health score
       },
     });
   }),

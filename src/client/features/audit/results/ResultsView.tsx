@@ -16,6 +16,7 @@ import { Overview } from "@/client/features/audit/results/Overview";
 import { PagesTable } from "@/client/features/audit/results/PagesTable";
 import { PerformanceTable } from "@/client/features/audit/results/PerformanceTable";
 import { AuditExportMenu } from "@/client/features/audit/display";
+import { HealthScore } from "@/acsd/health-score/HealthScore"; // ACSD - health score
 
 type ResultsTab = "issues" | "pages" | "performance";
 
@@ -63,6 +64,8 @@ export function ResultsView({
 
   return (
     <>
+      <HealthScore projectId={projectId} auditId={audit.id} />{" "}
+      {/* ACSD - health score */}
       <Overview data={data} groups={groups} />
       <Notices projectId={projectId} data={data} stoppedEarly={stoppedEarly} />
       <section
