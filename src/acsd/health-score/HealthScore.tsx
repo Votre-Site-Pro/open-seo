@@ -1,7 +1,6 @@
 // ACSD - Website health score panel on the Site Audit page (SE Ranking style).
 import { useQuery } from "@tanstack/react-query";
 import { fmtInt } from "@/client/components/optic";
-import { HEALTH_SCORE_CONFIG } from "./config";
 import { getAcsdAuditHealth } from "./functions";
 import type { AuditHealth } from "./service";
 
@@ -122,25 +121,37 @@ function Trend({
 }) {
   if (history.length < 2) return null;
   const width = 160;
-  const height = 32;
-  const step = width / Math.max(1, HEALTH_SCORE_CONFIG.historyLength - 1);
-  const start = width - step * (history.length - 1);
-  const points = history
-    .map(
-      (entry, index) =>
-        `${start + index * step},${height - 2 - (entry.score / 100) * (height - 4)}`,
-    )
-    .join(" ");
+  const height = 36;
+  const pad = 4;
+  const step = (width - 2 * pad) / (history.length - 1);
+  const points = history.map((entry, index) => ({
+    x: pad + index * step,
+    y: pad + (1 - entry.score / 100) * (height - 2 * pad),
+  }));
   return (
-    <svg
-      width={width}
-      height={height}
-      viewBox={`0 0 ${width} ${height}`}
-      role="img"
-      aria-label={`Score over the last ${history.length} audits: ${history.map((entry) => entry.score).join(", ")}`}
-    >
-      <polyline points={points} fill="none" stroke={color} strokeWidth="2" />
-    </svg>
+    <div className="flex items-center gap-2 pt-1">
+      <svg
+        width={width}
+        height={height}
+        viewBox={`0 0 ${width} ${height}`}
+        role="img"
+        aria-label={`Score over the last ${history.length} audits: ${history.map((entry) => entry.score).join(", ")}`}
+        style={{ border: "1px solid var(--o-line)", borderRadius: 6 }}
+      >
+        <polyline
+          points={points.map((point) => `${point.x},${point.y}`).join(" ")}
+          fill="none"
+          stroke={color}
+          strokeWidth="2"
+        />
+        {points.map((point, index) => (
+          <circle key={index} cx={point.x} cy={point.y} r="2.5" fill={color} />
+        ))}
+      </svg>
+      <span className="text-xs" style={{ color: "var(--o-ink-3)" }}>
+        Last {history.length} audits
+      </span>
+    </div>
   );
 }
 
