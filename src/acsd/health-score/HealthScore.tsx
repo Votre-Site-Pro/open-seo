@@ -1,6 +1,7 @@
 // ACSD - Website health score panel on the Site Audit page (SE Ranking style).
 import { useQuery } from "@tanstack/react-query";
 import { fmtInt } from "@/client/components/optic";
+import { Gauge } from "@/acsd/ui/Gauge";
 import { getAcsdAuditHealth } from "./functions";
 import type { AuditHealth } from "./service";
 
@@ -36,7 +37,7 @@ function Panel({ health }: { health: AuditHealth }) {
       className="o-panel o-thick o-cast flex flex-wrap items-center gap-x-8 gap-y-4 p-4"
       aria-label="Website health score"
     >
-      <Gauge score={health.score ?? 0} color={color} />
+      <Gauge score={health.score ?? 0} color={color} label="Health score" />
       <div className="min-w-0 space-y-1">
         <h2 className="text-sm font-semibold">Website health score</h2>
         <p className="text-sm" style={{ color }}>
@@ -58,57 +59,6 @@ function Panel({ health }: { health: AuditHealth }) {
         <Count label="Pages crawled" value={health.pagesCrawled} />
       </dl>
     </section>
-  );
-}
-
-/** Half-circle gauge, 0 on the left, 100 on the right. */
-function Gauge({ score, color }: { score: number; color: string }) {
-  const radius = 52;
-  const length = Math.PI * radius;
-  const arc = `M 8 64 A ${radius} ${radius} 0 0 1 112 64`;
-  return (
-    <svg
-      width="120"
-      height="76"
-      viewBox="0 0 120 76"
-      role="img"
-      aria-label={`Health score ${score} out of 100`}
-    >
-      <path
-        d={arc}
-        fill="none"
-        stroke="var(--o-line)"
-        strokeWidth="12"
-        strokeLinecap="round"
-      />
-      <path
-        d={arc}
-        fill="none"
-        stroke={color}
-        strokeWidth="12"
-        strokeLinecap="round"
-        strokeDasharray={`${(length * score) / 100} ${length}`}
-      />
-      <text
-        x="60"
-        y="62"
-        textAnchor="middle"
-        fontSize="28"
-        fontWeight="700"
-        fill="var(--o-ink)"
-      >
-        {score}
-      </text>
-      <text
-        x="60"
-        y="75"
-        textAnchor="middle"
-        fontSize="10"
-        fill="var(--o-ink-3)"
-      >
-        / 100
-      </text>
-    </svg>
   );
 }
 

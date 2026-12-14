@@ -39,6 +39,7 @@ Resolve merge conflicts with this list: keep upstream's version, then re-apply o
 | `src/server/lib/dataforseo/ai-tracking-billing.ts`                | non-hosted path calls `recordProviderCost(...)`                                                                                                                                | spend per project                                             |
 | `src/client/features/audit/results/ResultsView.tsx`               | `<HealthScore />` above `<Overview />` + its import                                                                                                                            | website health score                                          |
 | `src/server/mcp/tools/site-audit-tools.ts`                        | `get_audit_status` adds `healthScore` (structured) and one sentence (text) via `getAuditHealth` / `describeAuditHealth`                                                        | health score for agents and reports                           |
+| `src/client/features/domain/DomainOverviewPage.tsx`               | `<DomainAuthority />` under `<DomainSummary />` + its import                                                                                                                   | domain authority on Domain Overview                           |
 | `src/routes/_app/route.tsx`                                       | `component` wrapped in `<SecurityGate>`                                                                                                                                        | forces 2FA setup                                              |
 | `src/routes/_app/settings/index.tsx`                              | `<SecuritySettings />`                                                                                                                                                         | passkeys, backup codes                                        |
 | `src/server/auth/guest-accounts.test.ts`                          | `two_factor_enabled` in the hand-made user table                                                                                                                               | test                                                          |
@@ -74,6 +75,11 @@ Migrations: ours are numbered `9xxx` so they never take an upstream number. D1 t
 - SE Ranking style 0-100 score above the audit summary: gauge (red under 50, amber 50-79, green 80+), errors / warnings / notices, pages crawled, change since the previous completed audit of the project and a small trend line.
 - Score = 100 x (1 - sum over issue types of weight x share of pages affected). Weights: error 1, warning 0.5, notice 0. Each type takes off at most 10% of pages' worth, so one site-wide issue can't zero the score. "Crawl stopped early" notes are not scored. Settings: `src/acsd/health-score/config.ts`.
 - `get_audit_status` (MCP) returns it as `healthScore` for finished audits, for the monthly client reports.
+
+## Domain authority (Domain Overview)
+
+- Panel under the domain summary: DataForSEO's authority score 0-100 (Backlinks API `rank`, not Moz DA) as a gauge, change over 12 months, referring domains, backlinks, link spam score, new/lost referring domains, link to Backlinks.
+- Uses the Backlinks page's own call and cache (one backlinks summary + history per lookup), so opening Backlinks for the same domain right after costs nothing.
 
 ## DataForSEO spend per project
 

@@ -33,6 +33,7 @@ import {
 import { useDomainOverviewQuery } from "@/client/features/domain/hooks/useDomainOverviewQuery";
 import { DomainSearchBar } from "@/client/features/domain/components/DomainSearchBar";
 import { DomainSummary } from "@/client/features/domain/components/DomainSummary";
+import { DomainAuthority } from "@/acsd/domain-authority/DomainAuthority"; // ACSD - domain authority
 import { KeywordsDock } from "@/client/features/domain/components/KeywordsDock";
 import { KeywordsTab } from "@/client/features/domain/components/KeywordsTab";
 import { PagesTab } from "@/client/features/domain/components/PagesTab";
@@ -616,6 +617,12 @@ export function DomainOverviewPage({
         <DomainSummary
           overview={overview}
           locationCode={routeState.locationCode}
+        />
+        {/* ACSD - domain authority */}
+        <DomainAuthority
+          projectId={projectId}
+          target={overview.displayTarget}
+          scope={overview.scope}
         />
         {routeState.tab === "pages" ? (
           <PagesTab
