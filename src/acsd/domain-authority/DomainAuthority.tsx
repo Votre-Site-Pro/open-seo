@@ -85,11 +85,13 @@ export function DomainAuthority({
               : undefined
           }
         />
-        <Count
-          label="New / lost domains"
-          value={summary.newReferringDomains}
-          extra={summary.lostReferringDomains}
-        />
+        {summary.newReferringDomains != null ? (
+          <Count
+            label="New / lost domains"
+            value={summary.newReferringDomains}
+            extra={summary.lostReferringDomains}
+          />
+        ) : null}
       </dl>
       <Link
         to="/p/$projectId/backlinks"
