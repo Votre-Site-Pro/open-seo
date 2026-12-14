@@ -48,7 +48,16 @@ jobs:
             echo "changed=true" >> "$GITHUB_OUTPUT"
             exit 0
           fi
+          # Our Votre Site Pro icons always win over upstream's.
+          for icon in $(git diff --name-only --diff-filter=U -- 'src/public/*.png' 'src/public/*.ico'); do
+            git checkout --ours -- "$icon" && git add "$icon"
+          done
           conflicts=$(git diff --name-only --diff-filter=U)
+          if [ -z "$conflicts" ]; then
+            git commit --no-edit
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
           # Generated files only (lockfile, route tree): take upstream's and
           # rebuild them with our additions in the next step.
           others=$(echo "$conflicts" | grep -vxE 'package.json|pnpm-lock.yaml|src/routeTree.gen.ts' || true)
