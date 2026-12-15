@@ -236,6 +236,16 @@ async function handleAppRequest(
     );
   }
 
+  // ACSD - weekly e-mail preview for the signed-in user (src/acsd/weekly-email)
+  if (
+    pathname === "/api/acsd/weekly-email/preview" &&
+    usesBetterAuth(authMode)
+  ) {
+    return import("@/acsd/weekly-email/preview").then(
+      ({ handleWeeklyEmailPreview }) => handleWeeklyEmailPreview(publicRequest),
+    );
+  }
+
   // ACSD - public form-lead webhook (src/acsd/leads)
   if (pathname.startsWith("/api/acsd/leads/")) {
     return import("@/acsd/leads/webhook").then(({ handleLeadWebhook }) =>

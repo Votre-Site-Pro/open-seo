@@ -44,6 +44,7 @@ Resolve merge conflicts with this list: keep upstream's version, then re-apply o
 | `src/client/components/StatusScreen.tsx`                                                     | `<BrandLogo />` instead of `<Wordmark />`                                                                                                                                      | branding                                                      |
 | `src/public/favicon*`, `android-chrome-*`, `apple-touch-icon.png`                            | Votre Site Pro icons. On an upstream merge always keep ours (`git checkout --ours`)                                                                                            | branding                                                      |
 | `src/server/features/reports/sharePage.tsx`, `reportSocialImage.tsx` (+ `sharePage.test.ts`) | Shared report page and link preview say Votre Site Pro (`BRAND_NAME`) instead of OpenSEO; the button links to votresitepro.be                                                  | branding                                                      |
+| `src/server.ts` (weekly e-mail)                                                              | `/api/acsd/weekly-email/preview` route → `src/acsd/weekly-email/preview.ts`                                                                                                    | weekly team e-mail                                            |
 | `src/routes/_app/route.tsx`                                                                  | `component` wrapped in `<SecurityGate>`                                                                                                                                        | forces 2FA setup                                              |
 | `src/routes/_app/settings/index.tsx`                                                         | `<SecuritySettings />`                                                                                                                                                         | passkeys, backup codes                                        |
 | `src/server/auth/guest-accounts.test.ts`                                                     | `two_factor_enabled` in the hand-made user table                                                                                                                               | test                                                          |
@@ -84,6 +85,12 @@ Migrations: ours are numbered `9xxx` so they never take an upstream number. D1 t
 
 - Panel under the domain summary: DataForSEO's authority score 0-100 (Backlinks API `rank`, not Moz DA) as a gauge, change over 12 months, referring domains, backlinks, link spam score, new/lost referring domains, link to Backlinks.
 - Uses the Backlinks page's own call and cache (one backlinks summary + history per lookup), so opening Backlinks for the same domain right after costs nothing.
+
+## Weekly team e-mail (Votre Site Pro)
+
+- Every Monday from 07:00 (Brussels) each user gets one French e-mail with the projects they can open: Search Console clicks, impressions, CTR and position vs the week before, the queries that gained or lost most, leads received and the latest health score. Votre Site Pro colours, sent from the VSP mailbox through the outbox + mailer. Projects without Search Console or without impressions are left out.
+- Runs from the 5-minute cron (`src/acsd/monitor/run.ts`), once per week (state key `weekly-email:<monday>`). Preview for the signed-in user: `/api/acsd/weekly-email/preview`, add `?send=1` to mail it to yourself.
+- Code: `src/acsd/weekly-email/`. Replaces upstream's weekly report, which only exists on hosted OpenSEO.
 
 ## DataForSEO spend per project
 

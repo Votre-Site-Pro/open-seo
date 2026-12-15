@@ -18,6 +18,13 @@ export async function runAcsdMonitor(cron: string) {
 
   if (cron === EVERY_5_MIN) {
     await checkUptime(projects);
+    // Weekly team e-mail (src/acsd/weekly-email); its own failure stays here.
+    try {
+      const { runWeeklyEmail } = await import("@/acsd/weekly-email/run");
+      await runWeeklyEmail(new Date());
+    } catch (error) {
+      console.error("[acsd-weekly] failed:", error);
+    }
     return;
   }
   for (const project of projects)
