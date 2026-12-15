@@ -85,7 +85,9 @@ function projectBlock(project: ProjectWeek, baseUrl: string) {
         .join("")
     : `<tr><td style="font-size:13px;color:${GREY}">Pas de grand changement cette semaine.</td></tr>`;
   const extras = [
-    `${integer.format(project.leads)} demande${project.leads === 1 ? "" : "s"} reçue${project.leads === 1 ? "" : "s"}`,
+    project.leads === 0
+      ? null
+      : `${integer.format(project.leads)} demande${project.leads === 1 ? "" : "s"} reçue${project.leads === 1 ? "" : "s"}`,
     project.healthScore === null
       ? null
       : `score de santé ${project.healthScore}/100`,
