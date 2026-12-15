@@ -261,7 +261,7 @@ async function sendAlerts(state) {
   }
 }
 
-// ---- outbox (password resets) ----------------------------------------------
+// ---- outbox (password resets, weekly e-mail) ----------------------------------------------
 
 async function sendOutbox(state) {
   const rows = query(
@@ -271,8 +271,11 @@ async function sendOutbox(state) {
   state.outbox ??= {};
   for (const mail of rows) {
     if (state.outbox[mail.id]) continue;
-    // A reset link is valid for an hour; don't send stale ones.
-    if (Date.now() - Date.parse(mail.created_at) > 60 * 60 * 1000) {
+    // A reset link is valid for an hour; other mail (weekly report) for 2 days.
+    const maxAgeMs = mail.subject.includes("mot de passe")
+      ? 60 * 60 * 1000
+      : 48 * 60 * 60 * 1000;
+    if (Date.now() - Date.parse(mail.created_at) > maxAgeMs) {
       state.outbox[mail.id] = "skipped";
       continue;
     }
