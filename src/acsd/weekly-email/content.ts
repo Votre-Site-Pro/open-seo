@@ -92,7 +92,7 @@ export async function buildProjectWeek(
   };
 }
 
-async function countLeads(projectId: string, range: Range) {
+export async function countLeads(projectId: string, range: Range) {
   const [row] = await db
     .select({ total: count() })
     .from(acsdLead)
@@ -106,7 +106,7 @@ async function countLeads(projectId: string, range: Range) {
   return row?.total ?? 0;
 }
 
-async function latestHealthScore(projectId: string) {
+export async function latestHealthScore(projectId: string) {
   const audits = await AuditRepository.getAuditsByProject(projectId);
   const audit = audits.find((row) => row.status === AuditStatus.Completed);
   if (!audit) return null;

@@ -246,6 +246,18 @@ async function handleAppRequest(
     );
   }
 
+  // ACSD - client report web version (signed link) and logo (src/acsd/client-report)
+  if (pathname.startsWith("/api/acsd/client-report/view/")) {
+    return import("@/acsd/client-report/http").then(
+      ({ handleClientReportView }) => handleClientReportView(pathname),
+    );
+  }
+  if (pathname.startsWith("/api/acsd/client-logo/")) {
+    return import("@/acsd/client-report/http").then(({ handleClientLogo }) =>
+      handleClientLogo(pathname),
+    );
+  }
+
   // ACSD - public form-lead webhook (src/acsd/leads)
   if (pathname.startsWith("/api/acsd/leads/")) {
     return import("@/acsd/leads/webhook").then(({ handleLeadWebhook }) =>

@@ -20,7 +20,9 @@ import type { WeeklyEmailWeek } from "./week";
 import { renderWeeklyEmail } from "./render";
 import { SEND_HOUR_UTC, weeklyEmailWeek } from "./week";
 
-export async function runWeeklyEmail(now: Date) {
+// Off since 15 Dec 2026 (see ACSD-CHANGES.md); kept for the preview route.
+// oxlint-disable-next-line no-unused-vars
+async function runWeeklyEmail(now: Date) {
   const week = weeklyEmailWeek(now);
   if (!week) return { sent: 0, skipped: "outside send window" };
   const stateKey = `weekly-email:${week.weekStart}`;

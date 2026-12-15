@@ -13,6 +13,7 @@ import {
   ChatCenteredIcon,
   MagnifyingGlassIcon,
   TrendUpIcon,
+  PaperPlaneTiltIcon,
 } from "@phosphor-icons/react";
 import { linkOptions } from "@tanstack/react-router";
 import { GoogleGlyphMuted } from "@/client/features/gsc/GoogleGlyph";
@@ -35,6 +36,12 @@ const projectNavItems = [
     to: "/p/$projectId/saved" as const,
     label: "Saved Keywords",
     icon: BookmarkSimpleIcon,
+  },
+  // ACSD - monthly client report
+  {
+    to: "/p/$projectId/client-report" as const,
+    label: "Client report",
+    icon: PaperPlaneTiltIcon,
   },
   // ACSD - form leads
   {
@@ -168,6 +175,7 @@ export function getProjectNavGroups(projectId: string) {
       label: "AI Tools",
       items: [
         byPath("/p/$projectId/reports"),
+        byPath("/p/$projectId/client-report"), // ACSD
         byPath("/p/$projectId/context"),
         aiNavItem,
       ],

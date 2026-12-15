@@ -1,3 +1,4 @@
+import { withClientHeader } from "@/acsd/client-report/reportHeader";
 import { waitUntil } from "cloudflare:workers";
 import { createFileRoute } from "@tanstack/react-router";
 import { ReportRepository } from "@/server/features/reports/repositories/ReportRepository";
@@ -115,11 +116,15 @@ async function handleSharedReportRequest(
     })(),
   );
 
-  return reportDocumentResponse(html, {
-    cacheControl: EDGE_CACHE_CONTROL,
-    noindex: true,
-    mapGrants: await createReportMapGrants(html),
-  });
+  // ACSD - Votre Site Pro header with the client's logo
+  return reportDocumentResponse(
+    await withClientHeader(report.projectId, html),
+    {
+      cacheControl: EDGE_CACHE_CONTROL,
+      noindex: true,
+      mapGrants: await createReportMapGrants(html),
+    },
+  );
 }
 
 export const Route = createFileRoute("/s/$token/raw")({

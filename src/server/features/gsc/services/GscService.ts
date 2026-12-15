@@ -279,7 +279,12 @@ async function getWeeklyPerformance(input: {
     input.previousRange.startDate,
     input.range.endDate,
     "date",
-    20,
+    // ACSD - room for every day of both ranges (the monthly client report).
+    Math.round(
+      (Date.parse(input.range.endDate) -
+        Date.parse(input.previousRange.startDate)) /
+        86_400_000,
+    ) + 5,
   );
   const days: GscSearchAnalyticsRow[] = [];
   const previousDays: GscSearchAnalyticsRow[] = [];

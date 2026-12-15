@@ -10,6 +10,11 @@ const mocks = vi.hoisted(() => ({
   getReportHtml: vi.fn(),
 }));
 
+// ACSD - the client header reads the DB; these tests check the document as stored.
+vi.mock("@/acsd/client-report/reportHeader", () => ({
+  withClientHeader: (_projectId: string, html: string) => Promise.resolve(html),
+}));
+
 vi.mock("cloudflare:workers", () => ({ env: { AUTH_MODE: "hosted" } }));
 vi.mock("@/middleware/ensure-user/resolve", () => ({
   resolveUserContextFromHeaders: mocks.resolveUserContextFromHeaders,

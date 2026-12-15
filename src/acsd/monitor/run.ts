@@ -18,12 +18,13 @@ export async function runAcsdMonitor(cron: string) {
 
   if (cron === EVERY_5_MIN) {
     await checkUptime(projects);
-    // Weekly team e-mail (src/acsd/weekly-email); its own failure stays here.
+    // Monthly client report (src/acsd/client-report). The weekly team e-mail
+    // is off: Pedro wants reports to go to each client, not a summary to him.
     try {
-      const { runWeeklyEmail } = await import("@/acsd/weekly-email/run");
-      await runWeeklyEmail(new Date());
+      const { runClientReports } = await import("@/acsd/client-report/run");
+      await runClientReports(new Date());
     } catch (error) {
-      console.error("[acsd-weekly] failed:", error);
+      console.error("[acsd-client-report] failed:", error);
     }
     return;
   }

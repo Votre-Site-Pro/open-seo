@@ -8,6 +8,7 @@ import { ReportRepository } from "@/server/features/reports/repositories/ReportR
 import { asAppError } from "@/server/lib/errors";
 import { createReportMapGrants } from "@/server/features/reports/reportMapGrant";
 import { reportDocumentResponse, textResponse } from "@/shared/report-sandbox";
+import { withClientHeader } from "@/acsd/client-report/reportHeader";
 
 // The report viewer: the stored document, served byte for byte from the app's
 // own origin and locked down by REPORT_CSP. A raw-Response route, so no React
@@ -88,7 +89,8 @@ async function handleReportRequest(
   // the browser's print dialog itself.
   const print = new URL(request.url).searchParams.get("print") === "1";
 
-  return reportDocumentResponse(html, {
+  // ACSD - Votre Site Pro header with the client's logo
+  return reportDocumentResponse(await withClientHeader(projectId, html), {
     print,
     cacheControl: "private, no-store",
     mapGrants: await createReportMapGrants(html),
