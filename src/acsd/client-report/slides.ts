@@ -72,6 +72,8 @@ const TEXT = {
       "Retrouvez vos rapports, factures et demandes, et contactez-nous à tout moment.",
     question: "Une question sur ce rapport ?",
     questionNote: "Répondez simplement à l'e-mail qui accompagne ce rapport.",
+    thanks: "MERCI",
+    coffee: "On en discute autour d’un café ?",
   },
   en: {
     locale: "en-GB",
@@ -129,6 +131,8 @@ const TEXT = {
       "Find your reports, invoices and requests, and contact us at any time.",
     question: "A question about this report?",
     questionNote: "Just reply to the e-mail that came with this report.",
+    thanks: "THANK YOU",
+    coffee: "Shall we talk it over a coffee?",
   },
 } as const;
 
@@ -148,6 +152,14 @@ function pagePath(url: string, homepage: string) {
     return url;
   }
 }
+
+// The contact on the last page, as in the Votre Site Pro decks.
+const CONTACT = [
+  "Pedro Soares, Votre Site Pro",
+  "pedro@votresitepro.be",
+  "0474 06 04 04",
+  "votresitepro.be",
+];
 
 const CSS = `
 *{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}
@@ -394,9 +406,17 @@ ${data.healthScore === null ? "" : `<div class="dark" style="flex:1;min-height:3
 </div>`,
   );
 
+  const thanks = `<section class="slide" style="background:${TEAL};color:#fff">
+<div style="position:absolute;left:70px;top:66px"><img src="${baseUrl}/vsp-email-logo.png" alt="Votre Site Pro" style="height:52px"></div>
+<div style="position:absolute;left:70px;top:208px;width:700px">
+<div class="kicker" style="letter-spacing:.2em">${t.thanks}</div>
+<div style="font-size:40px;font-weight:700;line-height:1.15;margin-top:14px">${escapeHtml(t.coffee)}</div></div>
+<div style="position:absolute;left:70px;top:430px;font-size:19px;line-height:1.6;color:#d6e5e2"><div style="font-weight:700;color:#fff">${CONTACT[0]}</div>${CONTACT.slice(1).join("<br>")}</div>
+<img src="${baseUrl}/vsp-report-pattern.jpg" alt="" style="position:absolute;right:0;top:0;width:400px;height:100%;object-fit:cover"></section>`;
+
   const printBar = `<div class="no-print" style="text-align:center;padding:20px 0 0"><button onclick="window.print()" style="padding:12px 24px;border:0;border-radius:10px;background:${TEAL};color:#fff;font-weight:700;font-size:15px;cursor:pointer;font-family:inherit">${escapeHtml(input.printLabel)}</button></div>`;
 
   return `<!doctype html><html lang="${language}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapeHtml(t.footer(input.clientName, month))}</title>
 <link href="https://fonts.googleapis.com/css2?family=Gabarito:wght@400;700&display=swap" rel="stylesheet"><style>${CSS}</style></head>
-<body>${printBar}${cover}${summary}${traffic}${pages}${queries}${ranks}${closing}<div class="no-print" style="height:24px"></div></body></html>`;
+<body>${printBar}${cover}${summary}${traffic}${pages}${queries}${ranks}${closing}${thanks}<div class="no-print" style="height:24px"></div></body></html>`;
 }
