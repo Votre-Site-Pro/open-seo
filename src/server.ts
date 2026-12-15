@@ -249,7 +249,7 @@ async function handleAppRequest(
   // ACSD - client report web version (signed link) and logo (src/acsd/client-report)
   if (pathname.startsWith("/api/acsd/client-report/view/")) {
     return import("@/acsd/client-report/http").then(
-      ({ handleClientReportView }) => handleClientReportView(pathname),
+      ({ handleClientReportView }) => handleClientReportView(publicRequest),
     );
   }
   if (pathname.startsWith("/api/acsd/client-logo/")) {

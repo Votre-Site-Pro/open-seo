@@ -30,6 +30,7 @@ import { isEveryAppClientAuthMode } from "@/lib/auth-mode";
 import { isDefaultProjectName } from "@/shared/ai-visibility";
 import type { ProjectSummary } from "./types";
 import { ClientLogo } from "@/acsd/client-report/ClientLogo";
+import { ClientReportSettings } from "@/acsd/client-report/ClientReportSettings";
 
 export function ProjectGeneralSettings({ projectId }: { projectId: string }) {
   const projectsQuery = useQuery(projectsQueryOptions());
@@ -87,6 +88,7 @@ export function ProjectGeneralSettings({ projectId }: { projectId: string }) {
       >
         <ClientLogo projectId={project.id} />
       </Section>
+      <ClientReportSettings projectId={project.id} />
       <ArchiveSection project={project} canArchive={projects.length > 1} />
     </>
   );

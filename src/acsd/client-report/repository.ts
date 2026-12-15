@@ -3,9 +3,13 @@ import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { acsdClientReport } from "@/db/acsd.schema";
 import type { ReportLanguage } from "./render";
+import { templateId, type TemplateId } from "./templates";
+
+export type ReportContents = TemplateId;
 
 export type ClientReportSettings = {
   enabled: boolean;
+  contents: ReportContents;
   emails: string[];
   language: ReportLanguage;
   logo: string | null;
@@ -14,6 +18,7 @@ export type ClientReportSettings = {
 
 const DEFAULTS: ClientReportSettings = {
   enabled: false,
+  contents: "seo",
   emails: [],
   language: "fr",
   logo: null,
@@ -31,6 +36,7 @@ export async function getSettings(
   if (!row) return DEFAULTS;
   return {
     enabled: row.enabled,
+    contents: templateId(row.contents),
     emails: row.emails.split(",").filter(Boolean),
     language: row.language === "en" ? "en" : "fr",
     logo: row.logo,
@@ -45,6 +51,7 @@ export async function saveSettings(
   const next = { ...(await getSettings(projectId)), ...changes };
   const values = {
     enabled: next.enabled,
+    contents: next.contents,
     emails: next.emails.join(","),
     language: next.language,
     logo: next.logo,

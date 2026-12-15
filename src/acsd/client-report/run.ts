@@ -1,9 +1,12 @@
 // ACSD - monthly client report: on the 3rd each enabled project's client gets
 // last month's report by e-mail (from the Votre Site Pro mailbox, through the
 // outbox + mailer). Runs from the 5-minute cron.
-import { eq } from "drizzle-orm";
+import { eq, like } from "drizzle-orm";
+import { sortBy } from "remeda";
+import { z } from "zod";
+import { templateId } from "./templates";
 import { db } from "@/db";
-import { acsdOutbox } from "@/db/acsd.schema";
+import { acsdMonitorState, acsdOutbox } from "@/db/acsd.schema";
 import { projects } from "@/db/schema";
 import { readState, writeState } from "@/acsd/monitor/store";
 import {
@@ -18,7 +21,11 @@ import { buildProjectMonth } from "./content";
 import { previousMonth, reportMonthToSend, type ReportMonth } from "./month";
 import { renderClientReport } from "./render";
 import { renderClientReportSlides } from "./slides";
-import { enabledProjectIds, getSettings } from "./repository";
+import {
+  enabledProjectIds,
+  getSettings,
+  type ReportContents,
+} from "./repository";
 
 export async function appBaseUrl() {
   return (
@@ -29,8 +36,12 @@ export async function appBaseUrl() {
 
 const encoder = new TextEncoder();
 
-/** Signature for the public web version: project + month, nothing else. */
-export async function viewSignature(projectId: string, month: string) {
+/** Signature for the public web version: project + month (+ report). */
+export async function viewSignature(
+  projectId: string,
+  month: string,
+  contents: ReportContents | null = null,
+) {
   const secret = await getRequiredEnvValue("BETTER_AUTH_SECRET");
   const key = await crypto.subtle.importKey(
     "raw",
@@ -42,18 +53,30 @@ export async function viewSignature(projectId: string, month: string) {
   const signature = await crypto.subtle.sign(
     "HMAC",
     key,
-    encoder.encode(`${projectId}:${month}`),
+    encoder.encode(
+      contents ? `${projectId}:${month}:${contents}` : `${projectId}:${month}`,
+    ),
   );
   return Array.from(new Uint8Array(signature).slice(0, 16))
     .map((byte) => byte.toString(16).padStart(2, "0"))
     .join("");
 }
 
-export async function viewUrl(projectId: string, month: string) {
-  return `${await appBaseUrl()}/api/acsd/client-report/view/${projectId}/${month}/${await viewSignature(projectId, month)}`;
+/** `contents` picks one report; without it the page follows the settings. */
+export async function viewUrl(
+  projectId: string,
+  month: string,
+  contents: ReportContents | null = null,
+) {
+  const base = `${await appBaseUrl()}/api/acsd/client-report/view/${projectId}/${month}/${await viewSignature(projectId, month, contents)}`;
+  return contents ? `${base}?report=${contents}` : base;
 }
 
-async function reportInputs(projectId: string, month: ReportMonth) {
+async function reportInputs(
+  projectId: string,
+  month: ReportMonth,
+  override: ReportContents | null = null,
+) {
   const [project] = await db
     .select({ id: projects.id, name: projects.name, domain: projects.domain })
     .from(projects)
@@ -61,9 +84,11 @@ async function reportInputs(projectId: string, month: ReportMonth) {
     .limit(1);
   if (!project?.domain) return null;
   const settings = await getSettings(projectId);
+  const contents = override ?? settings.contents;
   const data = await buildProjectMonth(
     { id: project.id, domain: project.domain },
     month,
+    contents,
   );
   if (!data) return null;
   const baseUrl = await appBaseUrl();
@@ -71,6 +96,7 @@ async function reportInputs(projectId: string, month: ReportMonth) {
     month,
     data,
     language: settings.language,
+    contents,
     baseUrl,
     clientLogoUrl: settings.logo
       ? `${baseUrl}/api/acsd/client-logo/${projectId}?v=${settings.logo.length}`
@@ -94,14 +120,62 @@ export async function buildClientReport(projectId: string, month: ReportMonth) {
 export async function buildClientReportPages(
   projectId: string,
   month: ReportMonth,
+  options: { contents?: ReportContents | null } = {},
 ) {
-  const inputs = await reportInputs(projectId, month);
+  const inputs = await reportInputs(projectId, month, options.contents);
   if (!inputs) return null;
   return renderClientReportSlides({
     ...inputs,
     printLabel:
       inputs.language === "en" ? "Download as PDF" : "Télécharger en PDF",
   });
+}
+
+export type SentReport = {
+  sentAt: string;
+  to: string[];
+  contents: ReportContents;
+  language: string;
+};
+
+const sentReportSchema = z.object({
+  sentAt: z.string().optional(),
+  to: z.array(z.string()).optional(),
+  contents: z.string().optional(),
+  language: z.string().optional(),
+});
+
+function safeJson(text: string): unknown {
+  try {
+    return JSON.parse(text);
+  } catch {
+    return null;
+  }
+}
+
+/** Reports already sent for a project, newest first, with their links. */
+export async function sentReports(projectId: string) {
+  const rows = await db
+    .select({ key: acsdMonitorState.key, value: acsdMonitorState.value })
+    .from(acsdMonitorState)
+    .where(like(acsdMonitorState.key, `client-report:%:${projectId}`));
+  const reports = [];
+  for (const row of rows) {
+    const month = row.key.split(":")[1] ?? "";
+    const parsed = sentReportSchema.safeParse(safeJson(row.value));
+    if (!parsed.success) continue;
+    const value = parsed.data;
+    if (!value.sentAt) continue;
+    reports.push({
+      month,
+      sentAt: value.sentAt,
+      to: value.to ?? [],
+      contents: templateId(value.contents),
+      language: value.language ?? "fr",
+      url: await viewUrl(projectId, month, templateId(value.contents)),
+    });
+  }
+  return sortBy(reports, [(report) => report.month, "desc"]);
 }
 
 export async function queueEmail(
@@ -134,7 +208,12 @@ export async function runClientReports(now: Date) {
         continue;
       }
       await queueEmail(settings.emails.join(", "), report);
-      await writeState(stateKey, { sentAt: new Date().toISOString() });
+      await writeState(stateKey, {
+        sentAt: new Date().toISOString(),
+        to: settings.emails,
+        contents: settings.contents,
+        language: settings.language,
+      } satisfies SentReport);
       sent++;
     } catch (error) {
       if (

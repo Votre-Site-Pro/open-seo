@@ -9,6 +9,7 @@ const acsdClientReport = pgTable("acsd_client_report", {
   enabled: boolean("enabled").notNull().default(false),
   emails: text("emails").notNull().default(""),
   language: text("language").notNull().default("fr"),
+  contents: text("contents").notNull().default("both"),
   logo: text("logo"),
   logoSource: text("logo_source"),
   updatedAt: text("updated_at").notNull(),

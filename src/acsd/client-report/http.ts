@@ -3,6 +3,8 @@
 // for the e-mail.
 import { previousMonth } from "./month";
 import { decodeLogo } from "./logo";
+import { z } from "zod";
+import { TEMPLATE_IDS } from "./templates";
 import { getSettings } from "./repository";
 import { buildClientReportPages, viewSignature } from "./run";
 
@@ -22,11 +24,21 @@ function monthFor(month: string) {
   return previousMonth(new Date(Date.UTC(year, number, 15)));
 }
 
-export async function handleClientReportView(pathname: string) {
-  const [, , , , , projectId, month, signature] = pathname.split("/");
+const reportParam = z.enum(TEMPLATE_IDS);
+
+export async function handleClientReportView(request: Request) {
+  const url = new URL(request.url);
+  const [, , , , , projectId, month, signature] = url.pathname.split("/");
   if (!ID.test(projectId ?? "") || !MONTH.test(month ?? "")) return notFound();
-  if (signature !== (await viewSignature(projectId, month))) return notFound();
-  const html = await buildClientReportPages(projectId, monthFor(month));
+  const report = url.searchParams.get("report");
+  const parsed = report ? reportParam.safeParse(report) : null;
+  if (parsed && !parsed.success) return notFound();
+  const contents = parsed?.data ?? null;
+  if (signature !== (await viewSignature(projectId, month, contents)))
+    return notFound();
+  const html = await buildClientReportPages(projectId, monthFor(month), {
+    contents,
+  });
   if (!html) return notFound();
   return new Response(html, {
     headers: {

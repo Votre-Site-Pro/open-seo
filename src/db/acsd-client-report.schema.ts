@@ -11,6 +11,8 @@ const acsdClientReport = sqliteTable("acsd_client_report", {
   emails: text("emails").notNull().default(""),
   language: text("language").notNull().default("fr"),
   // The client's logo as a data: URI (reports are sandboxed, so no remote images).
+  // traffic | rankings | both: which pages the report has.
+  contents: text("contents").notNull().default("both"),
   logo: text("logo"),
   logoSource: text("logo_source"),
   updatedAt: text("updated_at").notNull(),

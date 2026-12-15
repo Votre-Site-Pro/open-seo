@@ -2,173 +2,34 @@
 // style (cover with the knot pattern, orange kicker, big headline, mint cards,
 // teal summary box, footer with page number). The web version shows it and
 // the client saves it as PDF from the browser.
-import type { ProjectMonth, Rankings, TopRow } from "./content";
+import type { ProjectMonth, TopRow } from "./content";
+import type { ReportContents } from "./repository";
+import { analyticsSlides, auditSlides, rankingSlides } from "./slideSections";
+import { hasSection, REPORT_TEMPLATES, type Section } from "./templates";
+import {
+  escapeHtml,
+  GREY,
+  LINE,
+  MINT,
+  ORANGE,
+  pagePath,
+  CONTACT,
+  SLIDE_TEXT as TEXT,
+  TEAL,
+  type SlideKit,
+} from "./slideKit";
 import type { ReportMonth } from "./month";
 import { CLIENT_SPACE_URL, monthLabel, type ReportLanguage } from "./render";
 
-const TEAL = "#214040";
-const ORANGE = "#F26A2E";
-const MINT = "#EEF6F5";
-const LINE = "#d6e5e2";
-const GREY = "#5f6b6b";
-
-const TEXT = {
-  fr: {
-    locale: "fr-BE",
-    kicker: "RAPPORT SEO MENSUEL",
-    subtitle: (month: string) => `Vos résultats sur Google en ${month}`,
-    prepared: (month: string) =>
-      `${month[0].toUpperCase()}${month.slice(1)}, préparé par Votre Site Pro`,
-    footer: (client: string, month: string) =>
-      `Rapport SEO, ${client}, ${month}`,
-    summaryKicker: "SYNTHÈSE",
-    summaryTitle: (month: string) => `Les chiffres de ${month}`,
-    visits: "visites depuis Google",
-    seen: "apparitions dans les résultats Google",
-    position: "position moyenne dans Google",
-    leads: "demandes reçues via le site",
-    vsLast: "par rapport au mois précédent",
-    better: "mieux",
-    worse: "moins bien",
-    same: "stable",
-    newText: "nouveau",
-    inShort: "En résumé :",
-    summary: (clicks: string, change: string | null, top: string | null) =>
-      `${clicks} personnes sont arrivées sur votre site depuis Google${change ? `, ${change} par rapport au mois précédent` : ""}.${top ? ` La page la plus visitée : ${top}.` : ""}`,
-    trafficKicker: "TRAFIC",
-    trafficTitle: "Vos visites depuis Google, jour par jour",
-    bestDay: "MEILLEUR JOUR",
-    perDay: "MOYENNE PAR JOUR",
-    visitsShort: "visites",
-    pagesKicker: "VOS PAGES",
-    pagesTitle: "Les pages qui attirent le plus de visiteurs",
-    page: "Page",
-    change: "Évolution",
-    homepage: "Page d'accueil",
-    pagesNote:
-      "Visites depuis Google sur le mois, comparées au mois précédent.",
-    queriesKicker: "RECHERCHES",
-    queriesTitle: "Ce que les gens tapent sur Google pour vous trouver",
-    query: "Recherche tapée sur Google",
-    queriesNote:
-      "Les recherches qui ont amené le plus de visiteurs sur votre site ce mois-ci.",
-    ranksKicker: "POSITIONS",
-    ranksTitle: "Où vous apparaissez sur vos mots-clés",
-    keyword: "Mot-clé suivi",
-    now: "Position",
-    before: "Mois précédent",
-    notFound: "hors top 20",
-    top3: "dans le top 3",
-    top10: "dans le top 10",
-    upDown: (up: number, down: number) =>
-      `${up} en hausse, ${down} en baisse ce mois-ci`,
-    healthKicker: "LA SUITE",
-    healthTitle: "Santé du site et vos prochaines étapes",
-    health: "Santé technique du site",
-    healthNote:
-      "Score de notre dernier audit technique, sur 100. Au-dessus de 80, le site est en bonne forme.",
-    space: "Votre espace client",
-    spaceNote:
-      "Retrouvez vos rapports, factures et demandes, et contactez-nous à tout moment.",
-    question: "Une question sur ce rapport ?",
-    questionNote: "Répondez simplement à l'e-mail qui accompagne ce rapport.",
-    thanks: "MERCI",
-    coffee: "On en discute autour d’un café ?",
-  },
-  en: {
-    locale: "en-GB",
-    kicker: "MONTHLY SEO REPORT",
-    subtitle: (month: string) => `Your results on Google in ${month}`,
-    prepared: (month: string) => `${month}, prepared by Votre Site Pro`,
-    footer: (client: string, month: string) =>
-      `SEO report, ${client}, ${month}`,
-    summaryKicker: "SUMMARY",
-    summaryTitle: (month: string) => `The numbers for ${month}`,
-    visits: "visits from Google",
-    seen: "times seen in Google results",
-    position: "average position in Google",
-    leads: "enquiries received through the site",
-    vsLast: "compared with the month before",
-    better: "better",
-    worse: "worse",
-    same: "steady",
-    newText: "new",
-    inShort: "In short:",
-    summary: (clicks: string, change: string | null, top: string | null) =>
-      `${clicks} people came to your website from Google${change ? `, ${change} on the month before` : ""}.${top ? ` Most visited page: ${top}.` : ""}`,
-    trafficKicker: "TRAFFIC",
-    trafficTitle: "Your visits from Google, day by day",
-    bestDay: "BEST DAY",
-    perDay: "AVERAGE PER DAY",
-    visitsShort: "visits",
-    pagesKicker: "YOUR PAGES",
-    pagesTitle: "The pages that attract the most visitors",
-    page: "Page",
-    change: "Change",
-    homepage: "Home page",
-    pagesNote:
-      "Visits from Google over the month, compared with the month before.",
-    queriesKicker: "SEARCHES",
-    queriesTitle: "What people type into Google to find you",
-    query: "Search typed into Google",
-    queriesNote: "The searches that brought the most visitors this month.",
-    ranksKicker: "POSITIONS",
-    ranksTitle: "Where you appear for your keywords",
-    keyword: "Tracked keyword",
-    now: "Position",
-    before: "Month before",
-    notFound: "not in top 20",
-    top3: "in the top 3",
-    top10: "in the top 10",
-    upDown: (up: number, down: number) => `${up} up, ${down} down this month`,
-    healthKicker: "NEXT",
-    healthTitle: "Site health and your next steps",
-    health: "Technical health of the site",
-    healthNote:
-      "Score from our latest technical audit, out of 100. Above 80 the site is in good shape.",
-    space: "Your client area",
-    spaceNote:
-      "Find your reports, invoices and requests, and contact us at any time.",
-    question: "A question about this report?",
-    questionNote: "Just reply to the e-mail that came with this report.",
-    thanks: "THANK YOU",
-    coffee: "Shall we talk it over a coffee?",
-  },
-} as const;
-
-function escapeHtml(text: string) {
-  return text
-    .replaceAll("&", "&amp;")
-    .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;")
-    .replaceAll('"', "&quot;");
-}
-
-function pagePath(url: string, homepage: string) {
-  try {
-    const path = decodeURI(new URL(url).pathname);
-    return path === "/" ? homepage : path;
-  } catch {
-    return url;
-  }
-}
-
-// The contact on the last page, as in the Votre Site Pro decks.
-const CONTACT = [
-  "Pedro Soares, Votre Site Pro",
-  "pedro@votresitepro.be",
-  "0474 06 04 04",
-  "votresitepro.be",
-];
-
 const CSS = `
 *{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}
-body{margin:0;background:#e6ecec;font-family:Gabarito,Montserrat,Helvetica,Arial,sans-serif;color:${TEAL}}
-.slide{position:relative;width:13.333in;height:7.5in;margin:24px auto;background:#fff;overflow:hidden;box-shadow:0 4px 24px rgba(0,0,0,.12)}
+body{counter-reset:page;margin:0;background:#e6ecec;font-family:Gabarito,Montserrat,Helvetica,Arial,sans-serif;color:${TEAL}}
+.slide{counter-increment:page;position:relative;width:13.333in;height:7.5in;margin:24px auto;background:#fff;overflow:hidden;box-shadow:0 4px 24px rgba(0,0,0,.12)}
 .pad{position:absolute;inset:0;padding:60px 60px 0}
 .kicker{font-size:15px;letter-spacing:.16em;font-weight:700;color:${ORANGE}}
 h2{font-size:38px;line-height:1.15;font-weight:700;margin:12px 0 0}
 .foot{position:absolute;left:60px;right:60px;bottom:28px;display:flex;align-items:center;justify-content:space-between;font-size:13px;color:${GREY}}
+.pn::after{content:counter(page)}
 .foot img{width:30px;height:30px;margin-right:10px;vertical-align:middle}
 .cards{display:flex;gap:28px;margin-top:56px}
 .card{flex:1;background:${MINT};border-radius:12px;padding:30px 34px;min-height:250px;display:flex;flex-direction:column}
@@ -201,6 +62,7 @@ export function renderClientReportSlides(input: {
   clientLogoUrl: string | null;
   clientName: string;
   printLabel: string;
+  contents: ReportContents;
 }) {
   const { data, language, baseUrl } = input;
   const t = TEXT[language];
@@ -209,7 +71,6 @@ export function renderClientReportSlides(input: {
   const percentSign = language === "fr" ? " %" : "%";
   const month = monthLabel(input.month, language);
   const client = escapeHtml(input.clientName);
-  let pageNumber = 1;
 
   const percent = (now: number, before: number) => {
     if (before === 0) return now > 0 ? { text: t.newText, tone: "flat" } : null;
@@ -222,10 +83,9 @@ export function renderClientReportSlides(input: {
   };
 
   const slide = (kicker: string, title: string, body: string) => {
-    pageNumber++;
     return `<section class="slide"><div class="pad">
 <div class="kicker">${escapeHtml(kicker)}</div><h2>${escapeHtml(title)}</h2>${body}</div>
-<div class="foot"><span><img src="${baseUrl}/vsp-report-icon.png" alt="">${escapeHtml(t.footer(input.clientName, month))}</span><span>${pageNumber}</span></div></section>`;
+<div class="foot"><span><img src="${baseUrl}/vsp-report-icon.png" alt="">${escapeHtml(t.footer(input.clientName, month))}</span><span class="pn"></span></div></section>`;
   };
 
   // Cover
@@ -235,7 +95,7 @@ export function renderClientReportSlides(input: {
   const cover = `<section class="slide" style="background:${TEAL};color:#fff">
 <div style="position:absolute;left:70px;top:66px"><img src="${baseUrl}/vsp-email-logo.png" alt="Votre Site Pro" style="height:62px"></div>
 <div style="position:absolute;left:70px;top:250px;width:720px">
-<div class="kicker" style="letter-spacing:.22em">${t.kicker}</div>
+<div class="kicker" style="letter-spacing:.22em">${escapeHtml(REPORT_TEMPLATES[input.contents][language].toUpperCase())}</div>
 <div style="font-size:66px;font-weight:700;line-height:1.08;margin-top:20px">${client}</div>
 <div style="font-size:30px;color:#b9d6d1;margin-top:22px">${escapeHtml(t.subtitle(month))}</div>
 <div style="margin-top:34px">${clientLogo}</div></div>
@@ -361,32 +221,31 @@ export function renderClientReportSlides(input: {
       )
     : "";
 
-  const ranks = data.rankings ? rankingsSlide(data.rankings) : "";
-  function rankingsSlide(rankings: Rankings) {
-    const position = (value: number | null) =>
-      value === null ? t.notFound : String(value);
-    const rows = rankings.rows
-      .map((row) => {
-        const moved =
-          row.prev === null || row.position === null
-            ? ""
-            : row.position < row.prev
-              ? "good"
-              : row.position > row.prev
-                ? "bad"
-                : "";
-        return `<tr><td>${escapeHtml(row.keyword)}</td><td class="n ${moved}" style="font-weight:700">${position(row.position)}</td><td class="n">${row.prev === null ? "–" : position(row.prev)}</td></tr>`;
-      })
-      .join("");
-    return slide(
-      t.ranksKicker,
-      t.ranksTitle,
-      `<div style="display:flex;gap:40px;margin-top:40px"><div style="flex:1.7"><table class="t" style="font-size:15px"><tr><th>${t.keyword}</th><th class="n">${t.now}</th><th class="n">${t.before}</th></tr>${rows}</table></div>
-<div style="flex:1"><div class="side"><div class="v">${rankings.top3} / ${rankings.tracked}</div><div class="s">${t.top3}</div></div>
-<div class="side"><div class="v">${rankings.top10} / ${rankings.tracked}</div><div class="s">${t.top10}</div></div>
-<div class="note" style="font-size:17px;color:${TEAL}">${escapeHtml(t.upDown(rankings.up, rankings.down))}</div></div></div>`,
-    );
-  }
+  const kit: SlideKit = {
+    t,
+    integer,
+    decimal,
+    percentSign,
+    percent,
+    slide,
+  };
+  const rankingPages = data.rankings ? rankingSlides(kit, data.rankings) : null;
+  const auditPages = data.audit ? auditSlides(kit, data.audit) : null;
+  const pagesBySection: Record<Section, string> = {
+    summary,
+    analytics: data.analytics ? analyticsSlides(kit, data.analytics) : "",
+    traffic,
+    pages,
+    queries,
+    trend: rankingPages?.trend ?? "",
+    keywords: rankingPages?.keywords ?? "",
+    competitors: rankingPages?.competitors ?? "",
+    audit: auditPages?.audit ?? "",
+    issues: auditPages?.issues ?? "",
+  };
+  const body = REPORT_TEMPLATES[input.contents].sections
+    .map((section: Section) => pagesBySection[section])
+    .join("");
 
   const healthColor =
     data.healthScore === null
@@ -400,7 +259,7 @@ export function renderClientReportSlides(input: {
     t.healthKicker,
     t.healthTitle,
     `<div style="display:flex;gap:28px;margin-top:48px">
-${data.healthScore === null ? "" : `<div class="dark" style="flex:1;min-height:330px"><div style="font-size:96px;font-weight:700;line-height:1;color:${healthColor}">${data.healthScore}<span style="font-size:40px;color:#fff">/100</span></div><div style="font-size:24px;margin-top:24px;color:#b9d6d1">${t.health}</div><div style="font-size:18px;margin-top:22px;line-height:1.45">${t.healthNote}</div></div>`}
+${data.healthScore === null || hasSection(input.contents, "audit") ? "" : `<div class="dark" style="flex:1;min-height:330px"><div style="font-size:96px;font-weight:700;line-height:1;color:${healthColor}">${data.healthScore}<span style="font-size:40px;color:#fff">/100</span></div><div style="font-size:24px;margin-top:24px;color:#b9d6d1">${t.health}</div><div style="font-size:18px;margin-top:22px;line-height:1.45">${t.healthNote}</div></div>`}
 <div class="card" style="flex:1;min-height:330px"><div style="font-size:28px;font-weight:700">${t.space}</div><div class="label">${t.spaceNote}</div><div><a class="cta" href="${CLIENT_SPACE_URL}">${CLIENT_SPACE_URL.replace("https://", "")}</a></div>
 <div style="margin-top:auto;font-size:19px;font-weight:700;padding-top:26px">${t.question}</div><div style="font-size:17px;margin-top:6px">${t.questionNote}</div></div>
 </div>`,
@@ -418,5 +277,5 @@ ${data.healthScore === null ? "" : `<div class="dark" style="flex:1;min-height:3
 
   return `<!doctype html><html lang="${language}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapeHtml(t.footer(input.clientName, month))}</title>
 <link href="https://fonts.googleapis.com/css2?family=Gabarito:wght@400;700&display=swap" rel="stylesheet"><style>${CSS}</style></head>
-<body>${printBar}${cover}${summary}${traffic}${pages}${queries}${ranks}${closing}${thanks}<div class="no-print" style="height:24px"></div></body></html>`;
+<body>${printBar}${cover}${body}${closing}${thanks}<div class="no-print" style="height:24px"></div></body></html>`;
 }
