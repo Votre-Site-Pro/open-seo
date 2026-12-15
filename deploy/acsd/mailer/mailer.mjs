@@ -25,15 +25,17 @@ const ASANA_PROJECT_NAME = "Monitor - site alerts";
 // Alerts older than this when first seen are skipped (no flood after downtime).
 const ALERT_MAX_AGE_MS = 24 * 60 * 60 * 1000;
 
+// ACSD - same mailbox the Votre Site Pro website sends from (WP Mail SMTP).
+const SMTP_USER = env.SMTP_USER || "pedro@votresitepro.be";
 const transport = env.SMTP_PASS
   ? nodemailer.createTransport({
-      host: env.SMTP_HOST || "smtp.gmail.com",
+      host: env.SMTP_HOST || "smtp.hostinger.com",
       port: Number(env.SMTP_PORT || 465),
       secure: Number(env.SMTP_PORT || 465) === 465,
-      auth: { user: env.SMTP_USER, pass: env.SMTP_PASS },
+      auth: { user: SMTP_USER, pass: env.SMTP_PASS },
     })
   : null;
-const FROM = env.MAIL_FROM || env.SMTP_USER;
+const FROM = env.MAIL_FROM || `Votre Site Pro <${SMTP_USER}>`;
 
 // OpenSEO opens a new epoch folder (ltx/e1, e2, …) at each restart; the live
 // database is in the newest one.
