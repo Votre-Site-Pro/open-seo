@@ -4,7 +4,7 @@
 import { previousMonth } from "./month";
 import { decodeLogo } from "./logo";
 import { getSettings } from "./repository";
-import { buildClientReport, viewSignature } from "./run";
+import { buildClientReportPages, viewSignature } from "./run";
 
 const ID = /^[0-9a-f-]{36}$/;
 const MONTH = /^\d{4}-(0[1-9]|1[0-2])$/;
@@ -22,24 +22,12 @@ function monthFor(month: string) {
   return previousMonth(new Date(Date.UTC(year, number, 15)));
 }
 
-const PRINT_BAR = (label: string) =>
-  `<div class="no-print" style="text-align:center;padding:16px 0 0;font-family:Montserrat,Helvetica,Arial,sans-serif"><button onclick="window.print()" style="padding:10px 20px;border:0;border-radius:8px;background:#214040;color:#fff;font-weight:700;font-size:14px;cursor:pointer">${label}</button></div><style>@media print{.no-print{display:none}body{background:#fff!important}@page{margin:12mm}}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}</style>`;
-
 export async function handleClientReportView(pathname: string) {
   const [, , , , , projectId, month, signature] = pathname.split("/");
   if (!ID.test(projectId ?? "") || !MONTH.test(month ?? "")) return notFound();
   if (signature !== (await viewSignature(projectId, month))) return notFound();
-  const settings = await getSettings(projectId);
-  const report = await buildClientReport(projectId, monthFor(month), {
-    web: true,
-  });
-  if (!report) return notFound();
-  const label =
-    settings.language === "en" ? "Download as PDF" : "Télécharger en PDF";
-  const html = report.html.replace(
-    /<body([^>]*)>/,
-    `<body$1>${PRINT_BAR(label)}`,
-  );
+  const html = await buildClientReportPages(projectId, monthFor(month));
+  if (!html) return notFound();
   return new Response(html, {
     headers: {
       "Content-Type": "text/html; charset=utf-8",

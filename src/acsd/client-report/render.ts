@@ -39,7 +39,7 @@ const TEXT = {
     space: "Accéder à votre espace",
     spaceNote:
       "Retrouvez vos rapports, factures et demandes dans votre espace client.",
-    pdf: "Télécharger en PDF",
+    pdf: "Voir le rapport complet (PDF)",
     by: "Rapport préparé par",
     questions:
       "Une question sur ce rapport ? Répondez simplement à cet e-mail.",
@@ -65,7 +65,7 @@ const TEXT = {
     new: "new",
     space: "Go to your client area",
     spaceNote: "Find your reports, invoices and requests in your client area.",
-    pdf: "Download as PDF",
+    pdf: "See the full report (PDF)",
     by: "Report prepared by",
     questions: "A question about this report? Just reply to this e-mail.",
     homepage: "Home page",
@@ -180,8 +180,8 @@ export function renderClientReport(input: {
   /** Absolute URL of the client's logo, or null. */
   clientLogoUrl: string | null;
   clientName: string;
-  /** The web version (with the PDF button); omitted inside that page. */
-  webUrl: string | null;
+  /** The full report (pages, PDF). */
+  webUrl: string;
 }) {
   const { data, language } = input;
   const t = TEXT[language];
@@ -229,9 +229,7 @@ ${sectionTitle(t.health)}
 <td style="padding:16px 18px 16px 0;font-size:13px;color:${TEAL}">${escapeHtml(t.healthNote)}</td>
 </tr></table></td></tr>`;
 
-  const pdfLink = input.webUrl
-    ? `<a href="${escapeHtml(input.webUrl)}" style="font-size:13px;color:${TEAL};margin-left:16px">${escapeHtml(t.pdf)}</a>`
-    : "";
+  const pdfLink = `<a href="${escapeHtml(input.webUrl)}" style="font-size:13px;color:${TEAL};margin-left:16px">${escapeHtml(t.pdf)}</a>`;
 
   const html = `<!doctype html><html lang="${language}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapeHtml(subject)}</title><link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;700&display=swap" rel="stylesheet"></head>
 <body style="margin:0;background:#f4f6f6;font-family:${FONT}">
@@ -272,7 +270,7 @@ ${health}
     data.healthScore === null ? "" : `${t.health}: ${data.healthScore}/100`,
     "",
     `${t.space}: ${CLIENT_SPACE_URL}`,
-    input.webUrl ? `${t.pdf}: ${input.webUrl}` : "",
+    `${t.pdf}: ${input.webUrl}`,
   ]
     .filter((line, index, lines) => line || lines[index - 1])
     .join("\n");

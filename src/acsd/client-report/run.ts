@@ -16,7 +16,8 @@ import {
 } from "@/server/lib/runtime-env";
 import { buildProjectMonth } from "./content";
 import { previousMonth, reportMonthToSend, type ReportMonth } from "./month";
-import { renderClientReport, type ReportLanguage } from "./render";
+import { renderClientReport } from "./render";
+import { renderClientReportSlides } from "./slides";
 import { enabledProjectIds, getSettings } from "./repository";
 
 export async function appBaseUrl() {
@@ -52,13 +53,7 @@ export async function viewUrl(projectId: string, month: string) {
   return `${await appBaseUrl()}/api/acsd/client-report/view/${projectId}/${month}/${await viewSignature(projectId, month)}`;
 }
 
-/** The report for one project and month, or null when there is no Search
- *  Console data. `web` builds the page version (no PDF link inside it). */
-export async function buildClientReport(
-  projectId: string,
-  month: ReportMonth,
-  options: { web: boolean; language?: ReportLanguage },
-) {
+async function reportInputs(projectId: string, month: ReportMonth) {
   const [project] = await db
     .select({ id: projects.id, name: projects.name, domain: projects.domain })
     .from(projects)
@@ -72,16 +67,40 @@ export async function buildClientReport(
   );
   if (!data) return null;
   const baseUrl = await appBaseUrl();
-  return renderClientReport({
+  return {
     month,
     data,
-    language: options.language ?? settings.language,
+    language: settings.language,
     baseUrl,
     clientLogoUrl: settings.logo
       ? `${baseUrl}/api/acsd/client-logo/${projectId}?v=${settings.logo.length}`
       : null,
     clientName: project.name,
-    webUrl: options.web ? null : await viewUrl(projectId, month.month),
+  };
+}
+
+/** The e-mail for one project and month, or null when there is no Search
+ *  Console data. It links to the full report (pages, PDF). */
+export async function buildClientReport(projectId: string, month: ReportMonth) {
+  const inputs = await reportInputs(projectId, month);
+  if (!inputs) return null;
+  return renderClientReport({
+    ...inputs,
+    webUrl: await viewUrl(projectId, month.month),
+  });
+}
+
+/** The full report as landscape pages, for the web version and its PDF. */
+export async function buildClientReportPages(
+  projectId: string,
+  month: ReportMonth,
+) {
+  const inputs = await reportInputs(projectId, month);
+  if (!inputs) return null;
+  return renderClientReportSlides({
+    ...inputs,
+    printLabel:
+      inputs.language === "en" ? "Download as PDF" : "Télécharger en PDF",
   });
 }
 
@@ -109,7 +128,7 @@ export async function runClientReports(now: Date) {
     // Claim first: a crash mid-run must not send twice.
     await writeState(stateKey, { startedAt: now.toISOString() });
     try {
-      const report = await buildClientReport(projectId, month, { web: false });
+      const report = await buildClientReport(projectId, month);
       if (!report) {
         await writeState(stateKey, { skipped: "no Search Console data" });
         continue;

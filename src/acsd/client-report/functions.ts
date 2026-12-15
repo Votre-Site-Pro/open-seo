@@ -59,9 +59,7 @@ export const previewClientReport = createServerFn({ method: "POST" })
   .middleware(requireProjectContext)
   .validator(projectInput.extend({ send: z.boolean() }))
   .handler(async ({ data, context }) => {
-    const report = await buildClientReport(context.projectId, lastMonth(), {
-      web: false,
-    });
+    const report = await buildClientReport(context.projectId, lastMonth());
     if (!report) return { html: null, sentTo: null };
     if (data.send) await queueEmail(context.userEmail, report);
     return { html: report.html, sentTo: data.send ? context.userEmail : null };

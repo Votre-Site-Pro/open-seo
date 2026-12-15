@@ -13,24 +13,16 @@ import {
   Switch,
 } from "@/client/components/optic";
 import { PageLoading } from "@/client/components/Spinner";
+import { ClientLogo, clientReportKey } from "./ClientLogo";
 import {
-  findClientLogo,
   getClientReportSettings,
   previewClientReport,
   saveClientReportSettings,
-  uploadClientLogo,
 } from "./functions";
-
-async function readFile(file: File) {
-  const bytes = new Uint8Array(await file.arrayBuffer());
-  let binary = "";
-  for (const byte of bytes) binary += String.fromCharCode(byte);
-  return `data:${file.type};base64,${btoa(binary)}`;
-}
 
 export function ClientReportPage({ projectId }: { projectId: string }) {
   const queryClient = useQueryClient();
-  const settingsKey = ["acsd-client-report", projectId];
+  const settingsKey = clientReportKey(projectId);
   const previewKey = ["acsd-client-report-preview", projectId];
   const settings = useQuery({
     queryKey: settingsKey,
@@ -70,23 +62,6 @@ export function ClientReportPage({ projectId }: { projectId: string }) {
       refresh();
     },
     onError: () => toast.error("Check the e-mail addresses."),
-  });
-  const detect = useMutation({
-    mutationFn: () => findClientLogo({ data: { projectId } }),
-    onSuccess: (result) => {
-      if (result.found) toast.success("Logo found on the website.");
-      else toast.error("No logo found on the website. Upload one.");
-      refresh();
-    },
-  });
-  const upload = useMutation({
-    mutationFn: async (file: File) =>
-      uploadClientLogo({ data: { projectId, dataUri: await readFile(file) } }),
-    onSuccess: (result) => {
-      if (result.ok) toast.success("Logo saved.");
-      else toast.error("Use a PNG, JPG, WebP or SVG under 400 KB.");
-      refresh();
-    },
   });
   const sendTest = useMutation({
     mutationFn: () => previewClientReport({ data: { projectId, send: true } }),
@@ -165,43 +140,8 @@ export function ClientReportPage({ projectId }: { projectId: string }) {
 
           <Panel>
             <PanelHead title="Client logo" />
-            <div className="space-y-3 p-4 text-sm">
-              <div className="flex h-24 items-center justify-center rounded-md border bg-white p-3">
-                {settings.data.logo ? (
-                  <img
-                    src={settings.data.logo}
-                    alt="Client logo"
-                    className="max-h-16 max-w-full"
-                  />
-                ) : (
-                  <span className="opacity-60">No logo yet</span>
-                )}
-              </div>
-              <div className="flex flex-wrap gap-2">
-                <Btn
-                  size="sm"
-                  onClick={() => detect.mutate()}
-                  disabled={detect.isPending}
-                >
-                  Find on website
-                </Btn>
-                <label className="o-btn o-btn-secondary o-btn-sm cursor-pointer">
-                  Upload
-                  <input
-                    type="file"
-                    accept="image/png,image/jpeg,image/webp,image/svg+xml"
-                    className="hidden"
-                    onChange={(event) => {
-                      const file = event.target.files?.[0];
-                      if (file) upload.mutate(file);
-                      event.target.value = "";
-                    }}
-                  />
-                </label>
-              </div>
-              <p className="opacity-60">
-                PNG or JPG shows in every mail app; SVG doesn&rsquo;t in Gmail.
-              </p>
+            <div className="p-4">
+              <ClientLogo projectId={projectId} />
             </div>
           </Panel>
         </div>

@@ -1,7 +1,10 @@
 // ACSD - one project's month for the client report: Search Console totals vs
 // the month before, clicks per day, top pages and queries, leads and the
 // latest health score.
+import { and, desc, eq, inArray, lte } from "drizzle-orm";
 import { sortBy } from "remeda";
+import { db } from "@/db";
+import { rankCheckRuns, rankSnapshots, rankTrackingConfigs } from "@/db/schema";
 import { countLeads, latestHealthScore } from "@/acsd/weekly-email/content";
 import { GscService } from "@/server/features/gsc/services/GscService";
 import { sumSearchTotals } from "@/server/features/gsc/searchPerformanceReport";
@@ -27,7 +30,107 @@ export type ProjectMonth = {
   leads: number;
   leadsPrev: number;
   healthScore: number | null;
+  rankings: Rankings | null;
 };
+
+export type RankRow = {
+  keyword: string;
+  position: number | null;
+  prev: number | null;
+};
+
+export type Rankings = {
+  tracked: number;
+  top3: number;
+  top10: number;
+  up: number;
+  down: number;
+  rows: RankRow[];
+};
+
+const RANK_ROWS = 10;
+// Not found sorts after every real position.
+const rank = (row: RankRow) => row.position ?? 1000;
+
+async function lastRunBefore(configId: string, endDate: string) {
+  const [run] = await db
+    .select({ id: rankCheckRuns.id })
+    .from(rankCheckRuns)
+    .where(
+      and(
+        eq(rankCheckRuns.configId, configId),
+        eq(rankCheckRuns.status, "completed"),
+        eq(rankCheckRuns.isSubsetRun, false),
+        lte(rankCheckRuns.startedAt, `${endDate}T23:59:59.999Z`),
+      ),
+    )
+    .orderBy(desc(rankCheckRuns.startedAt))
+    .limit(1);
+  return run?.id ?? null;
+}
+
+/** Tracked keywords at the end of the month vs the end of the month before
+ *  (desktop where both devices are tracked). Null without rank tracking. */
+async function buildRankings(
+  projectId: string,
+  month: ReportMonth,
+): Promise<Rankings | null> {
+  const configs = await db
+    .select({ id: rankTrackingConfigs.id })
+    .from(rankTrackingConfigs)
+    .where(
+      and(
+        eq(rankTrackingConfigs.projectId, projectId),
+        eq(rankTrackingConfigs.isActive, true),
+      ),
+    );
+  const rows = new Map<string, RankRow>();
+  for (const config of configs) {
+    const now = await lastRunBefore(config.id, month.range.endDate);
+    if (!now) continue;
+    const before = await lastRunBefore(config.id, month.previousRange.endDate);
+    const snapshots = await db
+      .select({
+        runId: rankSnapshots.runId,
+        keyword: rankSnapshots.keyword,
+        device: rankSnapshots.device,
+        position: rankSnapshots.position,
+      })
+      .from(rankSnapshots)
+      .where(inArray(rankSnapshots.runId, before ? [now, before] : [now]));
+    const pick = (runId: string) => {
+      const byKeyword = new Map<string, number | null>();
+      for (const row of snapshots) {
+        if (row.runId !== runId) continue;
+        if (row.device === "desktop" || !byKeyword.has(row.keyword))
+          byKeyword.set(row.keyword, row.position);
+      }
+      return byKeyword;
+    };
+    const current = pick(now);
+    const previous = before ? pick(before) : new Map<string, number | null>();
+    for (const [keyword, position] of current) {
+      if (!rows.has(keyword))
+        rows.set(keyword, {
+          keyword,
+          position,
+          prev: previous.get(keyword) ?? null,
+        });
+    }
+  }
+  if (rows.size === 0) return null;
+  const all = [...rows.values()];
+  return {
+    tracked: all.length,
+    top3: all.filter((row) => row.position !== null && row.position <= 3)
+      .length,
+    top10: all.filter((row) => row.position !== null && row.position <= 10)
+      .length,
+    up: all.filter((row) => row.prev !== null && rank(row) < row.prev).length,
+    down: all.filter((row) => row.prev !== null && rank(row) > row.prev).length,
+    rows: sortBy(all, [rank, "asc"]).slice(0, RANK_ROWS),
+  };
+}
 
 function top(
   rows: GscSearchAnalyticsRow[],
@@ -71,10 +174,11 @@ export async function buildProjectMonth(
     days.push({ date, clicks: clicksByDay.get(date)?.clicks ?? 0 });
   }
 
-  const [leads, leadsPrev, healthScore] = await Promise.all([
+  const [leads, leadsPrev, healthScore, rankings] = await Promise.all([
     countLeads(project.id, month.range),
     countLeads(project.id, month.previousRange),
     latestHealthScore(project.id),
+    buildRankings(project.id, month),
   ]);
 
   return {
@@ -91,5 +195,6 @@ export async function buildProjectMonth(
     leads,
     leadsPrev,
     healthScore,
+    rankings,
   };
 }

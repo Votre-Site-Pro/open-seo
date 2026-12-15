@@ -29,6 +29,7 @@ import { archiveProject, updateProject } from "@/serverFunctions/projects";
 import { isEveryAppClientAuthMode } from "@/lib/auth-mode";
 import { isDefaultProjectName } from "@/shared/ai-visibility";
 import type { ProjectSummary } from "./types";
+import { ClientLogo } from "@/acsd/client-report/ClientLogo";
 
 export function ProjectGeneralSettings({ projectId }: { projectId: string }) {
   const projectsQuery = useQuery(projectsQueryOptions());
@@ -79,6 +80,13 @@ export function ProjectGeneralSettings({ projectId }: { projectId: string }) {
       ) : null}
       {/* key resets the form's local state when switching between projects */}
       <GeneralSection key={project.id} project={project} />
+      {/* ACSD - client logo for reports and client e-mails */}
+      <Section
+        title="Client logo"
+        description="Shown on this client's reports and monthly e-mail."
+      >
+        <ClientLogo projectId={project.id} />
+      </Section>
       <ArchiveSection project={project} canArchive={projects.length > 1} />
     </>
   );
