@@ -46,7 +46,7 @@ function pointDelta(now: number, before: number): Delta {
   const change = Math.round((now - before) * 1000) / 10;
   if (change === 0) return { text: "=", good: null };
   return {
-    text: `${change > 0 ? "+" : "−"}${Math.abs(change).toFixed(1)} pt`,
+    text: `${change > 0 ? "+" : "−"}${Math.abs(change).toFixed(1).replace(".", ",")} pt`,
     good: change > 0,
   };
 }
@@ -57,7 +57,7 @@ function positionDelta(now: number, before: number): Delta {
   const change = Math.round((before - now) * 10) / 10;
   if (change === 0) return { text: "=", good: null };
   return {
-    text: `${change > 0 ? "+" : "−"}${Math.abs(change).toFixed(1)}`,
+    text: `${change > 0 ? "+" : "−"}${Math.abs(change).toFixed(1).replace(".", ",")}`,
     good: change > 0,
   };
 }
