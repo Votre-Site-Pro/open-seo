@@ -52,7 +52,9 @@ describe("ACSD monitor", () => {
 
     const rows = await alerts();
     expect(rows).toHaveLength(1);
-    expect(rows[0].title).toBe("Rankings dropped: openseo.so (2 keywords)");
+    expect(rows[0].title).toBe(
+      "Positions en baisse : openseo.so (2 mots-clés)",
+    );
     expect(rows[0].body).toContain("seo tool (mobile): 3 → 11");
     expect(rows[0].body).toContain("audit (mobile): 15 → not found");
     expect(rows[0].body).not.toContain("rank tracker");

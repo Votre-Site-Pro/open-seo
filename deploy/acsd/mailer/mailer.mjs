@@ -87,6 +87,40 @@ function query(sql, ...args) {
   }
 }
 
+// ---- Votre Site Pro e-mail layout (same look as the weekly e-mail) --------
+
+const TEAL = "#214040";
+const ORANGE = "#F26A2E";
+const MINT = "#EEF6F5";
+
+function layout({ kicker, kickerColor = ORANGE, title, bodyHtml, button }) {
+  const cta = button
+    ? `<tr><td style="padding:4px 28px 28px"><a href="${button.href}" style="display:inline-block;padding:12px 22px;background:${TEAL};color:#fff;border-radius:8px;text-decoration:none;font-weight:700;font-size:14px">${escapeHtml(button.label)}</a></td></tr>`
+    : "";
+  return `<!doctype html><html lang="fr"><head><meta charset="utf-8"><link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;700&display=swap" rel="stylesheet"></head><body style="margin:0;background:#f4f6f6;font-family:Montserrat,Helvetica,Arial,sans-serif">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f4f6f6"><tr><td align="center" style="padding:24px 12px">
+<table role="presentation" width="600" cellpadding="0" cellspacing="0" style="max-width:600px;width:100%;background:#fff;border-radius:12px;overflow:hidden">
+<tr><td style="background:${TEAL};padding:24px 28px;color:#fff">
+<img src="${BASE_URL}/vsp-email-logo.png" width="176" height="50" alt="Votre Site Pro" style="display:block;border:0;font-size:18px;font-weight:700;color:#fff">
+<div style="font-size:11px;letter-spacing:.14em;font-weight:700;color:${kickerColor};margin-top:18px">${escapeHtml(kicker)}</div>
+<div style="font-size:22px;font-weight:700;margin-top:4px;line-height:1.3">${escapeHtml(title)}</div>
+</td></tr>
+<tr><td style="padding:24px 28px 16px;font-size:15px;line-height:1.6;color:${TEAL}">${bodyHtml}</td></tr>
+${cta}
+<tr><td style="padding:16px 28px 24px;border-top:1px solid #e3ecea;font-size:12px;color:#5f6b6b">Votre Site Pro · <a href="https://votresitepro.be" style="color:${TEAL}">votresitepro.be</a></td></tr>
+</table></td></tr></table></body></html>`;
+}
+
+function paragraphs(text) {
+  return text
+    .split(/\n{2,}/)
+    .map(
+      (block) =>
+        `<p style="margin:0 0 12px">${escapeHtml(block).replaceAll("\n", "<br>")}</p>`,
+    )
+    .join("");
+}
+
 // ---- invitations -----------------------------------------------------------
 
 function inviteBody(link, inviter, expires) {
@@ -101,12 +135,14 @@ ${link}
 Le lien est valable jusqu'au ${until}.
 
 Votre Site Pro`;
-  const html = `<p>Bonjour,</p>
-<p>${escapeHtml(inviter)} vous invite à rejoindre l'espace <strong>SEO</strong> de Votre Site Pro.</p>
-<p><a href="${link}" style="display:inline-block;padding:10px 18px;background:#214040;color:#fff;border-radius:6px;text-decoration:none">Accepter l'invitation</a></p>
-<p>Créez votre compte avec cette adresse e-mail. Le lien est valable jusqu'au ${until}.</p>
-<p style="color:#666;font-size:13px">Si le bouton ne fonctionne pas : ${link}</p>
-<p>Votre Site Pro</p>`;
+  const html = layout({
+    kicker: "INVITATION",
+    title: "Rejoignez l'espace SEO de Votre Site Pro",
+    bodyHtml: `<p style="margin:0 0 12px">Bonjour,</p>
+<p style="margin:0 0 12px">${escapeHtml(inviter)} vous invite à rejoindre l'espace <strong>SEO</strong> de Votre Site Pro. Créez votre compte avec cette adresse e-mail.</p>
+<p style="margin:0;font-size:13px;color:#5f6b6b">Le lien est valable jusqu'au ${until}. Si le bouton ne fonctionne pas : ${escapeHtml(link)}</p>`,
+    button: { label: "Accepter l'invitation", href: link },
+  });
   return { text, html };
 }
 
@@ -200,19 +236,33 @@ const KIND_LABEL = {
   audit: "Site audit",
 };
 
+const ALERT_KICKER = {
+  down: "ALERTE · SITE HORS LIGNE",
+  up: "SITE DE NOUVEAU EN LIGNE",
+  rank: "ALERTE · POSITIONS",
+  gsc: "ALERTE · SEARCH CONSOLE",
+  audit: "ALERTE · AUDIT DU SITE",
+};
+
 async function deliverAlert(alert, state) {
   const link = alert.project_id
     ? `${BASE_URL}/p/${alert.project_id}`
     : BASE_URL;
-  const text = `${alert.body}\n\nOpen in OpenSEO: ${link}`;
+  const text = `${alert.body}\n\nOuvrir dans l'outil SEO : ${link}`;
 
   if (transport && ALERT_EMAILS.length) {
     await transport.sendMail({
       from: FROM,
       to: ALERT_EMAILS,
-      subject: `[Monitor] ${alert.title}`,
+      subject: `Alerte · ${alert.title}`,
       text,
-      html: `<p><strong>${escapeHtml(alert.title)}</strong></p><pre style="font:14px/1.5 system-ui,sans-serif;white-space:pre-wrap">${escapeHtml(alert.body)}</pre><p><a href="${link}">Open in OpenSEO</a></p>`,
+      html: layout({
+        kicker: ALERT_KICKER[alert.kind] ?? "ALERTE",
+        kickerColor: alert.kind === "up" ? "#7fd4a0" : ORANGE,
+        title: alert.title,
+        bodyHtml: `<div style="background:${MINT};border-radius:8px;padding:16px 18px">${paragraphs(alert.body)}</div>`,
+        button: { label: "Ouvrir dans l'outil SEO", href: link },
+      }),
     });
   }
 

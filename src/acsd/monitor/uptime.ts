@@ -45,8 +45,8 @@ export async function checkUptime(projects: MonitoredProject[]) {
           await addAlert({
             projectId: project.id,
             kind: "down",
-            title: `Site down: ${project.domain}`,
-            body: `https://${project.domain}/ is not answering (${problem}).\nChecked twice, 5 minutes apart.`,
+            title: `Site hors ligne : ${project.domain}`,
+            body: `https://${project.domain}/ ne répond pas (${problem}).\nVérifié deux fois, à 5 minutes d'intervalle.`,
           });
         }
         await writeState(key, next);
@@ -60,8 +60,8 @@ export async function checkUptime(projects: MonitoredProject[]) {
         await addAlert({
           projectId: project.id,
           kind: "up",
-          title: `Site back up: ${project.domain}`,
-          body: `https://${project.domain}/ answers again${minutes ? ` (down about ${minutes} min)` : ""}.`,
+          title: `Site de nouveau en ligne : ${project.domain}`,
+          body: `https://${project.domain}/ répond de nouveau${minutes ? ` (hors ligne environ ${minutes} min)` : ""}.`,
         });
       }
       if (state.fails || state.down)

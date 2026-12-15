@@ -120,11 +120,11 @@ export function renderWeeklyEmail(input: {
 }) {
   const label = weekLabel(input.week);
   const subject = `Votre semaine SEO · ${label}`;
-  const html = `<!doctype html><html lang="fr"><body style="margin:0;background:#f4f6f6;font-family:Gabarito,Arial,Helvetica,sans-serif">
+  const html = `<!doctype html><html lang="fr"><head><meta charset="utf-8"><link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;700&display=swap" rel="stylesheet"></head><body style="margin:0;background:#f4f6f6;font-family:Montserrat,Helvetica,Arial,sans-serif">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f4f6f6"><tr><td align="center" style="padding:24px 12px">
 <table role="presentation" width="600" cellpadding="0" cellspacing="0" style="max-width:600px;width:100%;background:#fff;border-radius:12px;overflow:hidden">
 <tr><td style="background:${TEAL};padding:24px 28px;color:#fff">
-<div style="font-size:18px;font-weight:700">Votre Site Pro</div>
+<img src="${escapeHtml(input.baseUrl)}/vsp-email-logo.png" width="176" height="50" alt="Votre Site Pro" style="display:block;border:0;font-size:18px;font-weight:700;color:#fff">
 <div style="font-size:11px;letter-spacing:.14em;font-weight:700;color:${ORANGE};margin-top:18px">RÉSUMÉ HEBDOMADAIRE</div>
 <div style="font-size:24px;font-weight:700;margin-top:4px">Votre semaine sur Google</div>
 <div style="font-size:13px;color:#cfe0de;margin-top:4px">${escapeHtml(label)}, comparé aux 7 jours précédents</div>

@@ -92,7 +92,7 @@ export async function checkRankDrops(project: MonitoredProject) {
       await addAlert({
         projectId: project.id,
         kind: "rank",
-        title: `Rankings dropped: ${config.domain} (${drops.length} keyword${drops.length > 1 ? "s" : ""})`,
+        title: `Positions en baisse : ${config.domain} (${drops.length} mot${drops.length > 1 ? "s" : ""}-clé${drops.length > 1 ? "s" : ""})`,
         body: `Latest rank check vs the one before:\n${lines(drops)}`,
       });
     await writeState(key, runs[0].id);
@@ -134,8 +134,8 @@ export async function checkSearchConsole(project: MonitoredProject) {
   await addAlert({
     projectId: project.id,
     kind: "gsc",
-    title: `Search Console clicks down ${Math.round(fall * 100)}%: ${project.domain}`,
-    body: `Google clicks, last 7 days: ${recent} (the 7 days before: ${previous}).\nPeriod ${isoDay(start)} → ${isoDay(end)}, Search Console property ${result.siteUrl}.`,
+    title: `Clics Google en baisse de ${Math.round(fall * 100)} % : ${project.domain}`,
+    body: `Clics Google sur les 7 derniers jours : ${recent} (les 7 jours d'avant : ${previous}).\nPériode du ${isoDay(start)} au ${isoDay(end)}, propriété Search Console ${result.siteUrl}.`,
   });
   await writeState(key, new Date().toISOString());
 }
@@ -184,7 +184,7 @@ export async function checkAudits(project: MonitoredProject) {
   await addAlert({
     projectId: project.id,
     kind: "audit",
-    title: `New site-audit errors: ${project.domain}`,
-    body: `Critical issues that grew since the previous audit:\n${lines(worse)}\nOpen the project's Site Audit in OpenSEO for the pages and how to fix them.`,
+    title: `Nouvelles erreurs d'audit : ${project.domain}`,
+    body: `Problèmes critiques en hausse depuis l'audit précédent :\n${lines(worse)}\nOuvrez l'audit du site dans l'outil SEO pour voir les pages et comment les corriger.`,
   });
 }
