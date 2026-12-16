@@ -10,7 +10,7 @@ import { countLeads, latestHealthScore } from "@/acsd/weekly-email/content";
 import { GscService } from "@/server/features/gsc/services/GscService";
 import { sumSearchTotals } from "@/server/features/gsc/searchPerformanceReport";
 import type { GscSearchAnalyticsRow } from "@/server/lib/gscClient";
-import type { ReportMonth } from "./month";
+import type { ReportMonth } from "./period";
 
 const ROW_LIMIT = 1000;
 const TOP = 5;

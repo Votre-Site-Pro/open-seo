@@ -1,15 +1,14 @@
 // ACSD - public routes of the client report: the web version a client opens
 // from the e-mail (signed link, can be saved as PDF) and the client's logo
 // for the e-mail.
-import { previousMonth } from "./month";
-import { decodeLogo } from "./logo";
 import { z } from "zod";
-import { TEMPLATE_IDS } from "./templates";
+import { decodeLogo } from "./logo";
+import { periodFromKey } from "./period";
 import { getSettings } from "./repository";
 import { buildClientReportPages, viewSignature } from "./run";
+import { TEMPLATE_IDS } from "./templates";
 
 const ID = /^[0-9a-f-]{36}$/;
-const MONTH = /^\d{4}-(0[1-9]|1[0-2])$/;
 
 function notFound() {
   return new Response("Not found", {
@@ -18,27 +17,25 @@ function notFound() {
   });
 }
 
-function monthFor(month: string) {
-  const [year, number] = month.split("-").map(Number);
-  // previousMonth() of the following month gives this month's ranges.
-  return previousMonth(new Date(Date.UTC(year, number, 15)));
-}
-
-const reportParam = z.enum(TEMPLATE_IDS);
+const query = z.object({
+  report: z.enum(TEMPLATE_IDS),
+  lang: z.enum(["fr", "en"]),
+});
 
 export async function handleClientReportView(request: Request) {
   const url = new URL(request.url);
-  const [, , , , , projectId, month, signature] = url.pathname.split("/");
-  if (!ID.test(projectId ?? "") || !MONTH.test(month ?? "")) return notFound();
-  const report = url.searchParams.get("report");
-  const parsed = report ? reportParam.safeParse(report) : null;
-  if (parsed && !parsed.success) return notFound();
-  const contents = parsed?.data ?? null;
-  if (signature !== (await viewSignature(projectId, month, contents)))
-    return notFound();
-  const html = await buildClientReportPages(projectId, monthFor(month), {
-    contents,
+  const [, , , , , projectId, periodKey, signature] = url.pathname.split("/");
+  const period = periodFromKey(periodKey ?? "");
+  if (!ID.test(projectId ?? "") || !period) return notFound();
+  const parsed = query.safeParse({
+    report: url.searchParams.get("report"),
+    lang: url.searchParams.get("lang"),
   });
+  if (!parsed.success) return notFound();
+  const options = { template: parsed.data.report, language: parsed.data.lang };
+  if (signature !== (await viewSignature(projectId, period.month, options)))
+    return notFound();
+  const html = await buildClientReportPages(projectId, period, options);
   if (!html) return notFound();
   return new Response(html, {
     headers: {

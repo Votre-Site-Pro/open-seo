@@ -1,49 +1,24 @@
 // ACSD - Client report page, like SE Ranking's Report Builder: the reports
-// sent to this client (history) and the report templates, each one opening
-// last month's report. Sending, e-mails, language and logo are in Settings.
+// sent to this client (history) and the templates, each one opening the last
+// period's report. Scheduling, logo and addresses are in project Settings.
 import { useState } from "react";
-import { useMutation, useQuery } from "@tanstack/react-query";
-import { toast } from "sonner";
+import { useQuery } from "@tanstack/react-query";
 import { Btn, PageFrame, PageHead, Seg } from "@/client/components/optic";
 import { PageLoading } from "@/client/components/Spinner";
-import {
-  listSentClientReports,
-  previewClientReport,
-  previewClientReportPages,
-} from "./functions";
-import {
-  REPORT_TEMPLATES,
-  TEMPLATE_IDS,
-  templateId,
-  type TemplateId,
-} from "./templates";
+import { frequencyText } from "./ClientReportSettings";
+import { listSentClientReports, previewClientReportPages } from "./functions";
+import { periodFromKey, type Frequency } from "./period";
+import { REPORT_TEMPLATES, TEMPLATE_IDS, type TemplateId } from "./templates";
 
 export function ClientReportPage({ projectId }: { projectId: string }) {
   const [tab, setTab] = useState<"reports" | "templates">("reports");
   const [open, setOpen] = useState<TemplateId | null>(null);
-  const sendTest = useMutation({
-    mutationFn: () => previewClientReport({ data: { projectId, send: true } }),
-    onSuccess: (result) =>
-      result.sentTo
-        ? toast.success(`Test e-mail sent to ${result.sentTo}.`)
-        : toast.error("No Search Console data for last month."),
-  });
-
   return (
     <PageFrame
       head={
         <PageHead
           title="Client report"
-          description="Branded monthly reports for this client. Sending, e-mails, language, template and logo are in project Settings."
-          actions={
-            <Btn
-              size="sm"
-              onClick={() => sendTest.mutate()}
-              disabled={sendTest.isPending}
-            >
-              Send me a test e-mail
-            </Btn>
-          }
+          description="Branded reports for this client. Schedule them (weekly or monthly), set the logo and addresses in project Settings."
         />
       }
     >
@@ -100,9 +75,9 @@ function SentReports({ projectId }: { projectId: string }) {
   if (!reports.data?.length)
     return (
       <p className="text-sm opacity-70">
-        No report sent yet. Reports go out on the 3rd of every month once
-        sending is on in project Settings. Open Templates to see what they look
-        like.
+        No report sent yet. Schedule reports in project Settings (weekly or
+        monthly); each one sent shows up here. Open Templates to see what they
+        look like.
       </p>
     );
   const date = new Intl.DateTimeFormat("en-GB", { dateStyle: "medium" });
@@ -122,12 +97,12 @@ function SentReports({ projectId }: { projectId: string }) {
         </thead>
         <tbody>
           {reports.data.map((report) => {
-            const [year, month] = report.month.split("-").map(Number);
-            const end = new Date(Date.UTC(year, month, 0))
-              .toISOString()
-              .slice(0, 10);
+            const period = periodFromKey(report.periodKey);
             return (
-              <tr key={report.month} className="border-t">
+              <tr
+                key={`${report.scheduleId}-${report.periodKey}`}
+                className="border-t"
+              >
                 <td className="p-3">
                   <a
                     href={report.url}
@@ -135,16 +110,20 @@ function SentReports({ projectId }: { projectId: string }) {
                     rel="noreferrer"
                     className="font-medium underline"
                   >
-                    {REPORT_TEMPLATES[templateId(report.contents)].name}
+                    {REPORT_TEMPLATES[report.template].name}
                   </a>
                 </td>
                 <td className="p-3">{day(report.sentAt)}</td>
-                <td className="p-3">Every month, on the 3rd</td>
+                <td className="p-3">
+                  {frequencyText(report.frequency, report.day)}
+                </td>
                 <td className="p-3">
                   {report.language === "en" ? "English" : "Français"}
                 </td>
                 <td className="p-3">
-                  {day(`${report.month}-01`)} – {day(end)}
+                  {period
+                    ? `${day(period.range.startDate)} – ${day(period.range.endDate)}`
+                    : report.periodKey}
                 </td>
                 <td className="p-3">{report.to.join(", ")}</td>
               </tr>
@@ -165,10 +144,20 @@ function ReportPreview({
   template: TemplateId;
   onBack: () => void;
 }) {
+  const [frequency, setFrequency] = useState<Frequency>("monthly");
+  const [language, setLanguage] = useState<"fr" | "en">("fr");
   const pages = useQuery({
-    queryKey: ["acsd-client-report-preview", projectId, template],
+    queryKey: [
+      "acsd-client-report-preview",
+      projectId,
+      template,
+      frequency,
+      language,
+    ],
     queryFn: () =>
-      previewClientReportPages({ data: { projectId, contents: template } }),
+      previewClientReportPages({
+        data: { projectId, template, frequency, language },
+      }),
   });
   return (
     <div className="space-y-3">
@@ -177,6 +166,24 @@ function ReportPreview({
           ← Templates
         </Btn>
         <span className="font-medium">{REPORT_TEMPLATES[template].name}</span>
+        <Seg
+          label="Period"
+          value={frequency}
+          onChange={setFrequency}
+          options={[
+            { value: "monthly", label: "Last month" },
+            { value: "weekly", label: "Last week" },
+          ]}
+        />
+        <Seg
+          label="Language"
+          value={language}
+          onChange={setLanguage}
+          options={[
+            { value: "fr", label: "FR" },
+            { value: "en", label: "EN" },
+          ]}
+        />
         {pages.data?.webUrl ? (
           <a
             href={pages.data.webUrl}
@@ -199,8 +206,8 @@ function ReportPreview({
         />
       ) : (
         <p className="text-sm opacity-70">
-          No Search Console data for last month. Connect Search Console for this
-          project to build the report.
+          No Search Console data for that period. Connect Search Console for
+          this project to build the report.
         </p>
       )}
     </div>

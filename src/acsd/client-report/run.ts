@@ -1,10 +1,10 @@
-// ACSD - monthly client report: on the 3rd each enabled project's client gets
-// last month's report by e-mail (from the Votre Site Pro mailbox, through the
-// outbox + mailer). Runs from the 5-minute cron.
+// ACSD - scheduled client reports: each schedule (template, weekly or monthly,
+// day, language, addresses) sends the client the last period's report by
+// e-mail from the Votre Site Pro mailbox, through the outbox + mailer. Runs
+// from the 5-minute cron.
 import { eq, like } from "drizzle-orm";
 import { sortBy } from "remeda";
 import { z } from "zod";
-import { templateId } from "./templates";
 import { db } from "@/db";
 import { acsdMonitorState, acsdOutbox } from "@/db/acsd.schema";
 import { projects } from "@/db/schema";
@@ -18,14 +18,14 @@ import {
   getRequiredEnvValue,
 } from "@/server/lib/runtime-env";
 import { buildProjectMonth } from "./content";
-import { previousMonth, reportMonthToSend, type ReportMonth } from "./month";
-import { renderClientReport } from "./render";
+import { duePeriod, type ReportMonth } from "./period";
+import { renderClientReport, type ReportLanguage } from "./render";
+import { getSettings } from "./repository";
+import { enabledSchedules, listSchedules, type Schedule } from "./schedules";
 import { renderClientReportSlides } from "./slides";
-import {
-  enabledProjectIds,
-  getSettings,
-  type ReportContents,
-} from "./repository";
+import type { TemplateId } from "./templates";
+
+export type ReportOptions = { template: TemplateId; language: ReportLanguage };
 
 export async function appBaseUrl() {
   return (
@@ -36,11 +36,11 @@ export async function appBaseUrl() {
 
 const encoder = new TextEncoder();
 
-/** Signature for the public web version: project + month (+ report). */
+/** Signature for the public web version: project, period, template, language. */
 export async function viewSignature(
   projectId: string,
-  month: string,
-  contents: ReportContents | null = null,
+  periodKey: string,
+  options: ReportOptions,
 ) {
   const secret = await getRequiredEnvValue("BETTER_AUTH_SECRET");
   const key = await crypto.subtle.importKey(
@@ -54,7 +54,7 @@ export async function viewSignature(
     "HMAC",
     key,
     encoder.encode(
-      contents ? `${projectId}:${month}:${contents}` : `${projectId}:${month}`,
+      `${projectId}:${periodKey}:${options.template}:${options.language}`,
     ),
   );
   return Array.from(new Uint8Array(signature).slice(0, 16))
@@ -62,20 +62,19 @@ export async function viewSignature(
     .join("");
 }
 
-/** `contents` picks one report; without it the page follows the settings. */
 export async function viewUrl(
   projectId: string,
-  month: string,
-  contents: ReportContents | null = null,
+  periodKey: string,
+  options: ReportOptions,
 ) {
-  const base = `${await appBaseUrl()}/api/acsd/client-report/view/${projectId}/${month}/${await viewSignature(projectId, month, contents)}`;
-  return contents ? `${base}?report=${contents}` : base;
+  const signature = await viewSignature(projectId, periodKey, options);
+  return `${await appBaseUrl()}/api/acsd/client-report/view/${projectId}/${periodKey}/${signature}?report=${options.template}&lang=${options.language}`;
 }
 
 async function reportInputs(
   projectId: string,
-  month: ReportMonth,
-  override: ReportContents | null = null,
+  period: ReportMonth,
+  options: ReportOptions,
 ) {
   const [project] = await db
     .select({ id: projects.id, name: projects.name, domain: projects.domain })
@@ -84,19 +83,18 @@ async function reportInputs(
     .limit(1);
   if (!project?.domain) return null;
   const settings = await getSettings(projectId);
-  const contents = override ?? settings.contents;
   const data = await buildProjectMonth(
     { id: project.id, domain: project.domain },
-    month,
-    contents,
+    period,
+    options.template,
   );
   if (!data) return null;
   const baseUrl = await appBaseUrl();
   return {
-    month,
+    month: period,
     data,
-    language: settings.language,
-    contents,
+    language: options.language,
+    contents: options.template,
     baseUrl,
     clientLogoUrl: settings.logo
       ? `${baseUrl}/api/acsd/client-logo/${projectId}?v=${settings.logo.length}`
@@ -105,44 +103,40 @@ async function reportInputs(
   };
 }
 
-/** The e-mail for one project and month, or null when there is no Search
+/** The e-mail for one project and period, or null when there is no Search
  *  Console data. It links to the full report (pages, PDF). */
-export async function buildClientReport(projectId: string, month: ReportMonth) {
-  const inputs = await reportInputs(projectId, month);
+export async function buildClientReport(
+  projectId: string,
+  period: ReportMonth,
+  options: ReportOptions,
+) {
+  const inputs = await reportInputs(projectId, period, options);
   if (!inputs) return null;
   return renderClientReport({
     ...inputs,
-    webUrl: await viewUrl(projectId, month.month),
+    webUrl: await viewUrl(projectId, period.month, options),
   });
 }
 
 /** The full report as landscape pages, for the web version and its PDF. */
 export async function buildClientReportPages(
   projectId: string,
-  month: ReportMonth,
-  options: { contents?: ReportContents | null } = {},
+  period: ReportMonth,
+  options: ReportOptions,
 ) {
-  const inputs = await reportInputs(projectId, month, options.contents);
+  const inputs = await reportInputs(projectId, period, options);
   if (!inputs) return null;
   return renderClientReportSlides({
     ...inputs,
     printLabel:
-      inputs.language === "en" ? "Download as PDF" : "Télécharger en PDF",
+      options.language === "en" ? "Download as PDF" : "Télécharger en PDF",
   });
 }
 
-export type SentReport = {
-  sentAt: string;
-  to: string[];
-  contents: ReportContents;
-  language: string;
-};
-
-const sentReportSchema = z.object({
-  sentAt: z.string().optional(),
-  to: z.array(z.string()).optional(),
-  contents: z.string().optional(),
-  language: z.string().optional(),
+const sentSchema = z.object({
+  sentAt: z.string(),
+  to: z.array(z.string()),
+  periodKey: z.string(),
 });
 
 function safeJson(text: string): unknown {
@@ -153,29 +147,32 @@ function safeJson(text: string): unknown {
   }
 }
 
+const stateKey = (scheduleId: string, periodKey: string) =>
+  `client-report:${scheduleId}:${periodKey}`;
+
 /** Reports already sent for a project, newest first, with their links. */
 export async function sentReports(projectId: string) {
-  const rows = await db
-    .select({ key: acsdMonitorState.key, value: acsdMonitorState.value })
-    .from(acsdMonitorState)
-    .where(like(acsdMonitorState.key, `client-report:%:${projectId}`));
   const reports = [];
-  for (const row of rows) {
-    const month = row.key.split(":")[1] ?? "";
-    const parsed = sentReportSchema.safeParse(safeJson(row.value));
-    if (!parsed.success) continue;
-    const value = parsed.data;
-    if (!value.sentAt) continue;
-    reports.push({
-      month,
-      sentAt: value.sentAt,
-      to: value.to ?? [],
-      contents: templateId(value.contents),
-      language: value.language ?? "fr",
-      url: await viewUrl(projectId, month, templateId(value.contents)),
-    });
+  for (const schedule of await listSchedules(projectId)) {
+    const rows = await db
+      .select({ value: acsdMonitorState.value })
+      .from(acsdMonitorState)
+      .where(like(acsdMonitorState.key, stateKey(schedule.id, "%")));
+    for (const row of rows) {
+      const parsed = sentSchema.safeParse(safeJson(row.value));
+      if (!parsed.success) continue;
+      reports.push({
+        ...parsed.data,
+        scheduleId: schedule.id,
+        template: schedule.template,
+        frequency: schedule.frequency,
+        day: schedule.day,
+        language: schedule.language,
+        url: await viewUrl(projectId, parsed.data.periodKey, schedule),
+      });
+    }
   }
-  return sortBy(reports, [(report) => report.month, "desc"]);
+  return sortBy(reports, [(report) => report.sentAt, "desc"]);
 }
 
 export async function queueEmail(
@@ -190,45 +187,45 @@ export async function queueEmail(
   });
 }
 
-export async function runClientReports(now: Date) {
-  const month = reportMonthToSend(now);
-  if (!month) return { sent: 0 };
-  let sent = 0;
-  for (const projectId of await enabledProjectIds()) {
-    const stateKey = `client-report:${month.month}:${projectId}`;
-    if (await readState(stateKey)) continue;
-    const settings = await getSettings(projectId);
-    if (settings.emails.length === 0) continue;
-    // Claim first: a crash mid-run must not send twice.
-    await writeState(stateKey, { startedAt: now.toISOString() });
-    try {
-      const report = await buildClientReport(projectId, month);
-      if (!report) {
-        await writeState(stateKey, { skipped: "no Search Console data" });
-        continue;
-      }
-      await queueEmail(settings.emails.join(", "), report);
-      await writeState(stateKey, {
-        sentAt: new Date().toISOString(),
-        to: settings.emails,
-        contents: settings.contents,
-        language: settings.language,
-      } satisfies SentReport);
-      sent++;
-    } catch (error) {
-      if (
-        !(error instanceof GscNotConnectedError) &&
-        !isExpectedGrantFailure(error)
-      )
-        console.error(`[acsd-client-report] ${projectId}:`, error);
-      await writeState(stateKey, { failed: String(error) });
+async function sendScheduled(schedule: Schedule, now: Date) {
+  const period = duePeriod(schedule, now);
+  if (!period || schedule.emails.length === 0) return false;
+  const key = stateKey(schedule.id, period.month);
+  if (await readState(key)) return false;
+  // Claim first: a crash mid-run must not send twice.
+  await writeState(key, { startedAt: now.toISOString() });
+  try {
+    const report = await buildClientReport(schedule.projectId, period, {
+      template: schedule.template,
+      language: schedule.language,
+    });
+    if (!report) {
+      await writeState(key, { skipped: "no Search Console data" });
+      return false;
     }
+    await queueEmail(schedule.emails.join(", "), report);
+    await writeState(key, {
+      sentAt: new Date().toISOString(),
+      to: schedule.emails,
+      periodKey: period.month,
+    } satisfies z.infer<typeof sentSchema>);
+    return true;
+  } catch (error) {
+    if (
+      !(error instanceof GscNotConnectedError) &&
+      !isExpectedGrantFailure(error)
+    )
+      console.error(`[acsd-client-report] ${schedule.id}:`, error);
+    await writeState(key, { failed: String(error) });
+    return false;
   }
-  if (sent) console.log(`[acsd-client-report] ${month.month}: ${sent} queued`);
-  return { sent };
 }
 
-/** Last month's report, for the settings page preview and test e-mail. */
-export function lastMonth() {
-  return previousMonth(new Date());
+export async function runClientReports(now: Date) {
+  let sent = 0;
+  for (const schedule of await enabledSchedules()) {
+    if (await sendScheduled(schedule, now)) sent++;
+  }
+  if (sent) console.log(`[acsd-client-report] ${sent} queued`);
+  return { sent };
 }

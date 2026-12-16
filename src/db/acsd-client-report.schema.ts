@@ -1,5 +1,5 @@
 // ACSD - monthly client report settings per project (src/acsd/client-report).
-import { integer, sqliteTable, text } from "drizzle-orm/sqlite-core";
+import { index, integer, sqliteTable, text } from "drizzle-orm/sqlite-core";
 import { projects } from "./app.schema";
 
 const acsdClientReport = sqliteTable("acsd_client_report", {
@@ -18,4 +18,30 @@ const acsdClientReport = sqliteTable("acsd_client_report", {
   updatedAt: text("updated_at").notNull(),
 });
 
-export const acsdSqliteClientReportTables = { acsdClientReport };
+// One row per scheduled report: a template sent weekly or monthly.
+const acsdClientReportSchedule = sqliteTable(
+  "acsd_client_report_schedule",
+  {
+    id: text("id").primaryKey(),
+    projectId: text("project_id")
+      .notNull()
+      .references(() => projects.id, { onDelete: "cascade" }),
+    template: text("template").notNull(),
+    // weekly: day 1 (Monday) to 7; monthly: day 1 to 31.
+    frequency: text("frequency").notNull(),
+    day: integer("day").notNull(),
+    language: text("language").notNull().default("fr"),
+    // Comma-separated client addresses.
+    emails: text("emails").notNull(),
+    enabled: integer("enabled", { mode: "boolean" }).notNull().default(true),
+    createdAt: text("created_at").notNull(),
+  },
+  (table) => [
+    index("acsd_client_report_schedule_project_idx").on(table.projectId),
+  ],
+);
+
+export const acsdSqliteClientReportTables = {
+  acsdClientReport,
+  acsdClientReportSchedule,
+};

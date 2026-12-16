@@ -1,5 +1,6 @@
 // ACSD - shared pieces of the client report pages: brand colours, the French
 // and English text, and helpers the page sections use.
+import type { PeriodWords } from "./period";
 export const TEAL = "#214040";
 export const ORANGE = "#F26A2E";
 export const MINT = "#EEF6F5";
@@ -263,7 +264,51 @@ export const SLIDE_TEXT = {
   },
 } as const;
 
-export type SlideText = (typeof SLIDE_TEXT)[keyof typeof SLIDE_TEXT];
+type Widen<T> = { [K in keyof T]: T[K] extends string ? string : T[K] };
+export type SlideText = Widen<(typeof SLIDE_TEXT)[keyof typeof SLIDE_TEXT]>;
+
+const cap = (text: string) => `${text[0]?.toUpperCase() ?? ""}${text.slice(1)}`;
+
+/** The language's text with every mention of the period (month or week). */
+export function slideText(
+  language: keyof typeof SLIDE_TEXT,
+  w: PeriodWords,
+): SlideText {
+  const t = SLIDE_TEXT[language];
+  const cap = (text: string) =>
+    `${text[0]?.toUpperCase() ?? ""}${text.slice(1)}`;
+  if (language === "fr")
+    return {
+      ...t,
+      subtitle: () => `Vos résultats sur Google ${w.inPeriod}`,
+      prepared: () => `${cap(w.label)}, préparé par Votre Site Pro`,
+      footer: (client: string) => `Rapport SEO, ${client}, ${w.label}`,
+      summaryTitle: () => `Les chiffres ${w.ofPeriod}`,
+      vsLast: `par rapport ${w.prev}`,
+      summary: (clicks: string, change: string | null, top: string | null) =>
+        `${clicks} personnes sont arrivées sur votre site depuis Google${change ? `, ${change} par rapport ${w.prev}` : ""}.${top ? ` La page la plus visitée : ${top}.` : ""}`,
+      pagesNote: `Visites depuis Google ${w.overPeriod}, comparées ${w.prev}.`,
+      queriesNote: `Les recherches qui ont amené le plus de visiteurs sur votre site ${w.thisPeriod}.`,
+      before: w.prevColumn,
+      upDown: (up: number, down: number) =>
+        `${up} en hausse, ${down} en baisse ${w.thisPeriod}`,
+    };
+  return {
+    ...t,
+    subtitle: () => `Your results on Google ${w.inPeriod}`,
+    prepared: () => `${cap(w.label)}, prepared by Votre Site Pro`,
+    footer: (client: string) => `SEO report, ${client}, ${w.label}`,
+    summaryTitle: () => `The numbers ${w.ofPeriod}`,
+    vsLast: `compared with ${w.prev}`,
+    summary: (clicks: string, change: string | null, top: string | null) =>
+      `${clicks} people came to your website from Google${change ? `, ${change} on ${w.prev}` : ""}.${top ? ` Most visited page: ${top}.` : ""}`,
+    pagesNote: `Visits from Google ${w.overPeriod}, compared with ${w.prev}.`,
+    queriesNote: `The searches that brought the most visitors ${w.thisPeriod}.`,
+    before: w.prevColumn,
+    upDown: (up: number, down: number) =>
+      `${up} up, ${down} down ${w.thisPeriod}`,
+  };
+}
 
 export type Change = { text: string; tone: string } | null;
 

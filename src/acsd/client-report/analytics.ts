@@ -7,7 +7,7 @@ import {
   type Ga4RunReportRequest,
   type Ga4RunReportResponse,
 } from "@/server/lib/ga4Client";
-import type { ReportMonth } from "./month";
+import type { ReportMonth } from "./period";
 
 type Range = { startDate: string; endDate: string };
 

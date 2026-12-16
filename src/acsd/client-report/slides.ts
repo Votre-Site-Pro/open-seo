@@ -3,9 +3,13 @@
 // teal summary box, footer with page number). The web version shows it and
 // the client saves it as PDF from the browser.
 import type { ProjectMonth, TopRow } from "./content";
-import type { ReportContents } from "./repository";
 import { analyticsSlides, auditSlides, rankingSlides } from "./slideSections";
-import { hasSection, REPORT_TEMPLATES, type Section } from "./templates";
+import {
+  hasSection,
+  REPORT_TEMPLATES,
+  type Section,
+  type TemplateId,
+} from "./templates";
 import {
   escapeHtml,
   GREY,
@@ -14,12 +18,12 @@ import {
   ORANGE,
   pagePath,
   CONTACT,
-  SLIDE_TEXT as TEXT,
+  slideText,
   TEAL,
   type SlideKit,
 } from "./slideKit";
-import type { ReportMonth } from "./month";
-import { CLIENT_SPACE_URL, monthLabel, type ReportLanguage } from "./render";
+import { periodWords, type ReportMonth } from "./period";
+import { CLIENT_SPACE_URL, type ReportLanguage } from "./render";
 
 const CSS = `
 *{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}
@@ -62,14 +66,16 @@ export function renderClientReportSlides(input: {
   clientLogoUrl: string | null;
   clientName: string;
   printLabel: string;
-  contents: ReportContents;
+  contents: TemplateId;
 }) {
   const { data, language, baseUrl } = input;
-  const t = TEXT[language];
+  const words = periodWords(input.month, language);
+  const month = words.label;
+  const t = slideText(language, words);
   const integer = new Intl.NumberFormat(t.locale);
   const decimal = language === "fr" ? "," : ".";
   const percentSign = language === "fr" ? " %" : "%";
-  const month = monthLabel(input.month, language);
+
   const client = escapeHtml(input.clientName);
 
   const percent = (now: number, before: number) => {

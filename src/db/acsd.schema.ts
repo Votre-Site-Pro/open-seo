@@ -36,4 +36,5 @@ export const {
   acsdOutbox,
   acsdProviderCost,
   acsdClientReport,
+  acsdClientReportSchedule,
 } = tables;

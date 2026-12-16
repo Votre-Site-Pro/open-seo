@@ -2,7 +2,12 @@
 // page the client can save as PDF. Table layout and inline styles so it holds
 // up in Gmail and Outlook. French by default, English per project.
 import type { ProjectMonth, TopRow } from "./content";
-import type { ReportMonth } from "./month";
+import {
+  periodWords,
+  type Frequency,
+  type PeriodWords,
+  type ReportMonth,
+} from "./period";
 
 export type ReportLanguage = "fr" | "en";
 
@@ -20,11 +25,12 @@ export const CLIENT_SPACE_URL = "https://espace.votresitepro.be";
 const TEXT = {
   fr: {
     locale: "fr-BE",
-    kicker: "RAPPORT SEO MENSUEL",
-    subject: (month: string, domain: string) =>
-      `Votre rapport SEO de ${month} · ${domain}`,
-    intro: (month: string) =>
-      `Voici comment votre site s'est comporté sur Google en ${month}, comparé au mois précédent.`,
+    kicker: (kind: Frequency) =>
+      kind === "weekly" ? "RAPPORT SEO HEBDOMADAIRE" : "RAPPORT SEO MENSUEL",
+    subject: (w: PeriodWords, domain: string) =>
+      `Votre rapport SEO ${w.ofPeriod} · ${domain}`,
+    intro: (w: PeriodWords) =>
+      `Voici comment votre site s'est comporté sur Google ${w.inPeriod}, comparé ${w.prev}.`,
     clicks: "Visites depuis Google",
     impressions: "Apparitions dans Google",
     position: "Position moyenne",
@@ -47,11 +53,12 @@ const TEXT = {
   },
   en: {
     locale: "en-GB",
-    kicker: "MONTHLY SEO REPORT",
-    subject: (month: string, domain: string) =>
-      `Your SEO report for ${month} · ${domain}`,
-    intro: (month: string) =>
-      `Here is how your website did on Google in ${month}, compared with the month before.`,
+    kicker: (kind: Frequency) =>
+      kind === "weekly" ? "WEEKLY SEO REPORT" : "MONTHLY SEO REPORT",
+    subject: (w: PeriodWords, domain: string) =>
+      `Your SEO report ${w.ofPeriod} · ${domain}`,
+    intro: (w: PeriodWords) =>
+      `Here is how your website did on Google ${w.inPeriod}, compared with ${w.prev}.`,
     clicks: "Visits from Google",
     impressions: "Times seen on Google",
     position: "Average position",
@@ -78,14 +85,6 @@ function escapeHtml(text: string) {
     .replaceAll("<", "&lt;")
     .replaceAll(">", "&gt;")
     .replaceAll('"', "&quot;");
-}
-
-export function monthLabel(month: ReportMonth, language: ReportLanguage) {
-  return new Intl.DateTimeFormat(TEXT[language].locale, {
-    month: "long",
-    year: "numeric",
-    timeZone: "UTC",
-  }).format(Date.parse(month.range.startDate));
 }
 
 type Delta = { text: string; good: boolean | null };
@@ -187,8 +186,9 @@ export function renderClientReport(input: {
   const t = TEXT[language];
   const integer = new Intl.NumberFormat(t.locale);
   const decimal = language === "fr" ? "," : ".";
-  const month = monthLabel(input.month, language);
-  const subject = t.subject(month, data.domain);
+  const words = periodWords(input.month, language);
+  const month = words.label;
+  const subject = t.subject(words, data.domain);
 
   const clientLogo = input.clientLogoUrl
     ? `<img src="${escapeHtml(input.clientLogoUrl)}" alt="${escapeHtml(input.clientName)}" style="display:block;max-height:64px;max-width:240px;height:auto;width:auto;border:0">`
@@ -242,11 +242,11 @@ ${sectionTitle(t.health)}
 <td valign="middle" align="right" style="font-size:10px;color:${GREY};white-space:nowrap">${escapeHtml(t.by)}<br><img src="${input.baseUrl}/vsp-logo-teal.png" width="123" height="35" alt="Votre Site Pro" style="display:inline-block;border:0;margin-top:4px"></td>
 </tr></table></td></tr>
 <tr><td style="padding:28px 32px 8px;background:${TEAL}">
-<div style="font-size:11px;letter-spacing:.16em;font-weight:700;color:${ORANGE}">${escapeHtml(t.kicker)}</div>
-<div style="font-size:28px;font-weight:700;color:#fff;margin-top:6px;text-transform:capitalize">${escapeHtml(month)}</div>
+<div style="font-size:11px;letter-spacing:.16em;font-weight:700;color:${ORANGE}">${escapeHtml(t.kicker(input.month.kind))}</div>
+<div style="font-size:28px;font-weight:700;color:#fff;margin-top:6px">${escapeHtml(month[0].toUpperCase() + month.slice(1))}</div>
 <div style="font-size:14px;color:#cfe0dd;margin-top:4px">${escapeHtml(data.domain)}</div>
 </td></tr>
-<tr><td style="padding:12px 32px 28px;background:${TEAL};font-size:14px;line-height:1.6;color:#e6efed">${escapeHtml(t.intro(month))}</td></tr>
+<tr><td style="padding:12px 32px 28px;background:${TEAL};font-size:14px;line-height:1.6;color:#e6efed">${escapeHtml(t.intro(words))}</td></tr>
 <tr><td style="padding:24px 26px 8px"><table role="presentation" width="100%" cellpadding="0" cellspacing="6"><tr>${metrics.join("")}</tr></table></td></tr>
 <tr><td style="padding:16px 32px 24px">${sectionTitle(t.perDay)}${dayBars(data.days)}</td></tr>
 ${data.pages.length ? `<tr><td style="padding:8px 32px 24px">${sectionTitle(t.pages)}${topTable(data.pages, (row) => pagePath(row.key, t.homepage), language, integer)}</td></tr>` : ""}
@@ -262,7 +262,7 @@ ${health}
   const text = [
     subject,
     "",
-    t.intro(month),
+    t.intro(words),
     "",
     `${t.clicks}: ${integer.format(data.clicks)}`,
     `${t.impressions}: ${integer.format(data.impressions)}`,

@@ -16,7 +16,7 @@ import {
 } from "@/db/schema";
 import { readState, writeState } from "@/acsd/monitor/store";
 import { createDataforseoClient } from "@/server/lib/dataforseo/client";
-import type { ReportMonth } from "./month";
+import type { ReportMonth } from "./period";
 
 export type RankRow = {
   keyword: string;
