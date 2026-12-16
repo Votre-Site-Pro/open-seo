@@ -99,3 +99,11 @@ export const listSentClientReports = createServerFn({ method: "POST" })
   .middleware(requireProjectContext)
   .validator(projectInput)
   .handler(async ({ context }) => sentReports(context.projectId));
+
+/** Link to last month's report for one template (opens in a new tab). */
+export const clientReportPreviewUrl = createServerFn({ method: "POST" })
+  .middleware(requireProjectContext)
+  .validator(projectInput.extend({ contents: z.enum(TEMPLATE_IDS) }))
+  .handler(async ({ data, context }) => ({
+    url: await viewUrl(context.projectId, lastMonth().month, data.contents),
+  }));

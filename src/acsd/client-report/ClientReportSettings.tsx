@@ -6,7 +6,11 @@ import { toast } from "sonner";
 import { Btn, Seg, Switch } from "@/client/components/optic";
 import { Row, Section } from "@/client/features/settings/optic/layout";
 import { clientReportKey } from "./ClientLogo";
-import { getClientReportSettings, saveClientReportSettings } from "./functions";
+import {
+  clientReportPreviewUrl,
+  getClientReportSettings,
+  saveClientReportSettings,
+} from "./functions";
 import {
   REPORT_TEMPLATES,
   TEMPLATE_IDS,
@@ -53,6 +57,22 @@ export function ClientReportSettings({ projectId }: { projectId: string }) {
     onError: () => toast.error("Check the e-mail addresses."),
   });
 
+  // Opens last month's report for the chosen template in a new tab. The tab
+  // opens first so phones don't block it as a pop-up.
+  const openPreview = async () => {
+    const tab = window.open("", "_blank");
+    try {
+      const { url } = await clientReportPreviewUrl({
+        data: { projectId, contents },
+      });
+      if (tab) tab.location.href = url;
+      else window.location.href = url;
+    } catch {
+      tab?.close();
+      toast.error("Couldn't open the preview.");
+    }
+  };
+
   return (
     <Section
       title="Monthly client report"
@@ -97,17 +117,22 @@ export function ClientReportSettings({ projectId }: { projectId: string }) {
         />
       </Row>
       <Row label="Report" description="The template the client receives." field>
-        <select
-          className="w-full rounded-md border px-2 py-1.5 text-sm"
-          value={contents}
-          onChange={(event) => setContents(templateId(event.target.value))}
-        >
-          {TEMPLATE_IDS.map((id) => (
-            <option key={id} value={id}>
-              {REPORT_TEMPLATES[id].name}
-            </option>
-          ))}
-        </select>
+        <div className="flex gap-2">
+          <select
+            className="w-full rounded-md border px-2 py-1.5 text-sm"
+            value={contents}
+            onChange={(event) => setContents(templateId(event.target.value))}
+          >
+            {TEMPLATE_IDS.map((id) => (
+              <option key={id} value={id}>
+                {REPORT_TEMPLATES[id].name}
+              </option>
+            ))}
+          </select>
+          <Btn size="sm" onClick={() => void openPreview()}>
+            Preview
+          </Btn>
+        </div>
       </Row>
     </Section>
   );
