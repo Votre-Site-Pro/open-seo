@@ -2,7 +2,7 @@
 // day, language, addresses) sends the client the last period's report by
 // e-mail from the Votre Site Pro mailbox, through the outbox + mailer. Runs
 // from the 5-minute cron.
-import { eq, like } from "drizzle-orm";
+import { and, eq, gte, lt } from "drizzle-orm";
 import { sortBy } from "remeda";
 import { z } from "zod";
 import { db } from "@/db";
@@ -157,7 +157,13 @@ export async function sentReports(projectId: string) {
     const rows = await db
       .select({ value: acsdMonitorState.value })
       .from(acsdMonitorState)
-      .where(like(acsdMonitorState.key, stateKey(schedule.id, "%")));
+      // A key range, not LIKE: D1 refuses LIKE patterns over 50 characters.
+      .where(
+        and(
+          gte(acsdMonitorState.key, stateKey(schedule.id, "")),
+          lt(acsdMonitorState.key, stateKey(schedule.id, "\uffff")),
+        ),
+      );
     for (const row of rows) {
       const parsed = sentSchema.safeParse(safeJson(row.value));
       if (!parsed.success) continue;
