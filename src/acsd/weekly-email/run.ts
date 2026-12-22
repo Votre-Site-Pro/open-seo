@@ -4,7 +4,7 @@
 // container sends what lands in the outbox.
 import { sortBy } from "remeda";
 import { db } from "@/db";
-import { acsdOutbox } from "@/db/acsd.schema";
+import { acsdOutbox } from "@/db/acsd";
 import { user } from "@/db/schema";
 import { readState, writeState, monitoredProjects } from "@/acsd/monitor/store";
 import { AuthRepository } from "@/server/auth/repositories/AuthRepository";

@@ -2,7 +2,7 @@
 // arrive for the same project.
 import { and, desc, eq, lt } from "drizzle-orm";
 import { db } from "@/db";
-import { acsdLead, acsdLeadInbox } from "@/db/acsd.schema";
+import { acsdLead, acsdLeadInbox } from "@/db/acsd";
 import type { ParsedLead } from "./parse";
 
 export const LEAD_RETENTION_DAYS = 365;

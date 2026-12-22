@@ -4,7 +4,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { and, eq } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/db";
-import { acsdProviderCost } from "@/db/acsd.schema";
+import { acsdProviderCost } from "@/db/acsd";
 import { projects } from "@/db/schema";
 import { requireAuthenticatedContext } from "@/serverFunctions/middleware";
 

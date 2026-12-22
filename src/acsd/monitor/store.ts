@@ -1,7 +1,7 @@
 // ACSD - monitor memory and the alert queue the mailer container reads.
 import { and, desc, eq, isNotNull, isNull } from "drizzle-orm";
 import { db } from "@/db";
-import { acsdAlert, acsdMonitorState } from "@/db/acsd.schema";
+import { acsdAlert, acsdMonitorState } from "@/db/acsd";
 import { projects } from "@/db/schema";
 
 export type AlertKind = "down" | "up" | "rank" | "gsc" | "audit";

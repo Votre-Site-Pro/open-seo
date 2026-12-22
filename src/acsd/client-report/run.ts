@@ -6,7 +6,7 @@ import { and, eq, gte, lt } from "drizzle-orm";
 import { sortBy } from "remeda";
 import { z } from "zod";
 import { db } from "@/db";
-import { acsdMonitorState, acsdOutbox } from "@/db/acsd.schema";
+import { acsdMonitorState, acsdOutbox } from "@/db/acsd";
 import { projects } from "@/db/schema";
 import { readState, writeState } from "@/acsd/monitor/store";
 import {

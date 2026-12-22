@@ -3,7 +3,7 @@
 // leads received and the latest health score.
 import { and, count, eq, gte, lte } from "drizzle-orm";
 import { db } from "@/db";
-import { acsdLead } from "@/db/acsd.schema";
+import { acsdLead } from "@/db/acsd";
 import { getAuditHealth } from "@/acsd/health-score/service";
 import { AuditRepository } from "@/server/features/audit/repositories/AuditRepository";
 import { GscService } from "@/server/features/gsc/services/GscService";

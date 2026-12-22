@@ -3,7 +3,7 @@
 // client's addresses.
 import { and, asc, eq } from "drizzle-orm";
 import { db } from "@/db";
-import { acsdClientReportSchedule } from "@/db/acsd.schema";
+import { acsdClientReportSchedule } from "@/db/acsd";
 import type { Frequency } from "./period";
 import type { ReportLanguage } from "./render";
 import { templateId, type TemplateId } from "./templates";

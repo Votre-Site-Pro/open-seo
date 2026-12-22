@@ -13,7 +13,7 @@ export async function recordProviderCost(
   try {
     // Loaded lazily so importing the DataForSEO client never opens the db.
     const { db } = await import("@/db");
-    const { acsdProviderCost } = await import("@/db/acsd.schema");
+    const { acsdProviderCost } = await import("@/db/acsd");
     await db
       .insert(acsdProviderCost)
       .values({

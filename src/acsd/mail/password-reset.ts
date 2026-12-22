@@ -1,7 +1,7 @@
 // ACSD - self-hosted password reset by email: the link goes into the outbox
 // and the mailer container sends it through the SMTP mailbox.
 import { db } from "@/db";
-import { acsdOutbox } from "@/db/acsd.schema";
+import { acsdOutbox } from "@/db/acsd";
 
 function escapeHtml(text: string) {
   return text

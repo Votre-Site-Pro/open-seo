@@ -7,6 +7,7 @@ import {
   sharesEnabled,
 } from "@/server/features/reports/shareAccess";
 import { captureServerEvent } from "@/server/lib/posthog";
+import { parseReportGrids } from "@/server/features/reports/reportGridData";
 import { createReportMapGrants } from "@/server/features/reports/reportMapGrant";
 import { reportDocumentResponse, textResponse } from "@/shared/report-sandbox";
 import { sharePath } from "@/shared/report-share";
@@ -93,6 +94,12 @@ async function handleSharedReportRequest(
     report.id,
   );
   if (html === null) return notShared();
+  const document = parseReportGrids(html);
+  if (!document)
+    return textResponse(
+      "This report has invalid rank grid data. Ask the author to correct it and save again.",
+      422,
+    );
 
   waitUntil(
     (async () => {
@@ -118,11 +125,11 @@ async function handleSharedReportRequest(
 
   // ACSD - Votre Site Pro header with the client's logo
   return reportDocumentResponse(
-    await withClientHeader(report.projectId, html),
+    await withClientHeader(report.projectId, document.html),
     {
       cacheControl: EDGE_CACHE_CONTROL,
       noindex: true,
-      mapGrants: await createReportMapGrants(html),
+      mapGrants: await createReportMapGrants(document.blocks),
     },
   );
 }

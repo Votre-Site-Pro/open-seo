@@ -1,7 +1,7 @@
 // ACSD - client report settings per project (the client logo).
 import { eq } from "drizzle-orm";
 import { db } from "@/db";
-import { acsdClientReport } from "@/db/acsd.schema";
+import { acsdClientReport } from "@/db/acsd";
 
 // The client's logo. The sending columns of this table are no longer used:
 // reports are scheduled one by one (./schedules.ts).
