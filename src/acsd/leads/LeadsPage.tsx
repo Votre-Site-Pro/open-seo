@@ -11,14 +11,10 @@ import {
   PageHead,
 } from "@/client/components/optic";
 import { PageLoading } from "@/client/components/Spinner";
+import { buildCsv } from "@/client/lib/csv";
 import { getLeadsPage, regenerateLeadsToken, removeLead } from "./functions";
 
 type Lead = Awaited<ReturnType<typeof getLeadsPage>>["leads"][number];
-
-function csvCell(value: string | null) {
-  const text = value ?? "";
-  return /[",\n;]/.test(text) ? `"${text.replaceAll('"', '""')}"` : text;
-}
 
 function downloadCsv(leads: Lead[]) {
   const header = [
@@ -41,9 +37,8 @@ function downloadCsv(leads: Lead[]) {
     lead.pageUrl,
     lead.fields.map(([label, value]) => `${label}: ${value}`).join(" | "),
   ]);
-  const csv = [header, ...rows]
-    .map((row) => row.map(csvCell).join(","))
-    .join("\n");
+  // buildCsv neutralises spreadsheet formulas: anyone can fill in a form.
+  const csv = buildCsv(header, rows);
   const url = URL.createObjectURL(
     new Blob([`﻿${csv}`], { type: "text/csv;charset=utf-8" }),
   );

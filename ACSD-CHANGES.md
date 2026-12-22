@@ -6,7 +6,7 @@ Fork of [every-app/open-seo](https://github.com/every-app/open-seo), run by Votr
 
 - `.github/workflows/acsd-sync-upstream.yml` merges upstream `main` into our `main` every Monday (or on demand from the Actions tab).
 - It **merges**, never overwrites: our commits stay. On a conflict the run fails, GitHub emails the failure, and `main` is not touched.
-- Every push to `main` runs `.github/workflows/acsd-docker-image.yml`: it builds `ghcr.io/votre-site-pro/open-seo-standalone` and calls the Dokploy deploy webhook. A failed build leaves `:latest` as it was, so the live site keeps running.
+- Every push to `main` runs CI. When CI passes, `.github/workflows/acsd-docker-image.yml` builds `ghcr.io/votre-site-pro/open-seo-standalone` and calls the Dokploy deploy webhook. A failed CI or build leaves `:latest` as it was, so the live site keeps running.
 
 Dokploy (deploy.votresitepro.be, project SEO → openseo, raw compose): `OPENSEO_IMAGE=ghcr.io/votre-site-pro/open-seo-standalone:latest` in Environment, `pull_policy: always` under `x-app`, and the GHCR registry login (Pedro's `read:packages` classic token) under Settings → Registry.
 
