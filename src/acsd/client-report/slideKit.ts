@@ -275,8 +275,6 @@ export function slideText(
   w: PeriodWords,
 ): SlideText {
   const t = SLIDE_TEXT[language];
-  const cap = (text: string) =>
-    `${text[0]?.toUpperCase() ?? ""}${text.slice(1)}`;
   if (language === "fr")
     return {
       ...t,
