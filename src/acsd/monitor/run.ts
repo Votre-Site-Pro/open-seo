@@ -1,10 +1,12 @@
 // ACSD - site alerts, run from the standalone cron (wrangler.standalone.json):
-// "*/5 * * * *" checks uptime, "17 3 * * *" runs the nightly checks.
+// "*/5 * * * *" sends due client reports, "17 3 * * *" runs the nightly checks.
+// The online/offline check (./uptime.ts) is off since 22 Dec 2026: it reported
+// sites as back online while they weren't. It counts any answer under HTTP 500
+// as online, error pages included.
 import { env } from "cloudflare:workers";
 import { getAuthMode } from "@/lib/auth-mode";
 import { checkAudits, checkRankDrops, checkSearchConsole } from "./nightly";
 import { monitoredProjects, type MonitoredProject } from "./store";
-import { checkUptime } from "./uptime";
 
 const EVERY_5_MIN = "*/5 * * * *";
 const NIGHTLY = "17 3 * * *";
@@ -17,7 +19,6 @@ export async function runAcsdMonitor(cron: string) {
   );
 
   if (cron === EVERY_5_MIN) {
-    await checkUptime(projects);
     // Monthly client report (src/acsd/client-report). The weekly team e-mail
     // is off: Pedro wants reports to go to each client, not a summary to him.
     try {
