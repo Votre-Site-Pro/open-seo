@@ -158,7 +158,15 @@ export default defineConfig(
               },
             },
           }
-        : undefined,
+        : {
+            ssr: {
+              build: {
+                // ACSD - keep module order, or the passkey library runs before
+                // its Reflect polyfill and the built worker does not start.
+                rolldownOptions: { output: { strictExecutionOrder: true } },
+              },
+            },
+          },
       plugins: [
         mcpWidgets(),
         leanWorkerBundle(),
