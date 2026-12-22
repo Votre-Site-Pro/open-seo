@@ -76,7 +76,7 @@ Migrations: ours are numbered `9xxx` so they never take an upstream number. D1 t
 
 ## Site alerts (Monitor)
 
-- Every 5 min (`*/5` cron): each project's site is fetched; 2 failures in a row → "Site down", first success after → "Site back up".
+- **Turned off 22 Dec 2026** (reported broken sites as back online; code kept in `src/acsd/monitor/uptime.ts`). Every 5 min (`*/5` cron): each project's site is fetched; 2 failures in a row → "Site down", first success after → "Site back up".
 - Nightly (`17 3` cron, UTC): rankings (after each new rank check, keywords that were top 20 and fell 5+ places or out), Search Console clicks (last 7 days vs the 7 before, -30% or more with at least 20 clicks; at most once a week per project), site audit (critical issue types that grew since the previous completed audit).
 - Alerts are rows in `acsd_alert`. The `acsd-mailer` container (`deploy/acsd/mailer`, image `ghcr.io/votre-site-pro/acsd-mailer`) emails them to `ALERT_EMAILS` and opens a task per alert in the Asana project "Monitor - site alerts" (created on first use, or `ASANA_PROJECT_GID`); "back up" closes the "down" task. It also sends OpenSEO's invitation emails.
 - Mailer env (Dokploy): `SMTP_PASS` (password of the pedro@votresitepro.be mailbox; host defaults to `smtp.hostinger.com:465`, the same as WP Mail SMTP on votresitepro.be), optional `SMTP_HOST`/`SMTP_PORT`/`SMTP_USER`, `MAIL_FROM`, `BASE_URL`, `ALERT_EMAILS`, `ASANA_TOKEN` (Asana personal access token).
