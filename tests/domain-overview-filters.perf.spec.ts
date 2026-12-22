@@ -249,7 +249,8 @@ for (const tab of ["keywords", "pages"]) {
       const body = route.request().postData();
       if (body?.includes("parallel.example.org")) {
         if (body.includes('"pageSize"')) tables++;
-        else {
+        // ACSD - our domain authority panel (sends "target") is not the summary.
+        else if (!body.includes('"target"')) {
           summaries++;
           await summary;
         }
