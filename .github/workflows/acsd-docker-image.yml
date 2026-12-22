@@ -1,28 +1,42 @@
 # ACSD - Build our standalone image from this fork and tell Dokploy to redeploy.
-# If the build fails, :latest is not updated, so the live site keeps running.
+# Runs only after the CI workflow passed on main, for the commit CI tested.
+# If CI or the build fails, :latest is not updated, so the live site keeps
+# running. "Run workflow" by hand skips the CI check (emergencies only).
 name: ACSD Docker image
 
 on:
-  push:
-    branches:
-      - main
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
   workflow_dispatch:
 
 permissions:
   contents: read
   packages: write
 
-concurrency:
-  group: acsd-docker-image
-  cancel-in-progress: true
+env:
+  # workflow_run's own github.sha is main's newest commit, not the tested one.
+  COMMIT_SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
 
 jobs:
   docker:
-    if: github.repository == 'Votre-Site-Pro/open-seo'
+    if: >-
+      github.repository == 'Votre-Site-Pro/open-seo' &&
+      (github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'push'))
+    # On the job, not the workflow: a run skipped after a failed CI must not
+    # cancel a good build in progress.
+    concurrency:
+      group: acsd-docker-image
+      cancel-in-progress: true
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          ref: ${{ env.COMMIT_SHA }}
 
       - name: Set up Buildx
         uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3.12.0
@@ -43,7 +57,7 @@ jobs:
           platforms: linux/amd64
           tags: |
             ghcr.io/votre-site-pro/open-seo-standalone:latest
-            ghcr.io/votre-site-pro/open-seo-standalone:sha-${{ github.sha }}
+            ghcr.io/votre-site-pro/open-seo-standalone:sha-${{ env.COMMIT_SHA }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
@@ -55,7 +69,7 @@ jobs:
           platforms: linux/amd64
           tags: |
             ghcr.io/votre-site-pro/acsd-mailer:latest
-            ghcr.io/votre-site-pro/acsd-mailer:sha-${{ github.sha }}
+            ghcr.io/votre-site-pro/acsd-mailer:sha-${{ env.COMMIT_SHA }}
 
       - name: Redeploy on Dokploy
         env:
